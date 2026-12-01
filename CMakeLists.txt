@@ -9,6 +9,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 find_package(Vulkan REQUIRED)
 include(FetchContent)
 
+# Get GLFW
 FetchContent_Declare(
     glfw
     GIT_REPOSITORY https://github.com/glfw/glfw.git
@@ -19,6 +20,7 @@ set(GLFW_BUILD_TESTS OFF)
 set(GLFW_BUILD_EXAMPLES OFF)
 FetchContent_MakeAvailable(glfw)
 
+# Get STB
 FetchContent_Declare(
     stb
     GIT_REPOSITORY https://github.com/nothings/stb.git

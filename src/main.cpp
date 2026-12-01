@@ -1,6 +1,10 @@
-#include <iostream>
+#include "core/logger.hpp"
 
 int main() {
-    std::cout << "Hello REngine\n";
+    Logger logger;
+
+    logger.fatal("This is fatal message");
+    logger.debug("This is debug message");
+
     return 0;
 }
