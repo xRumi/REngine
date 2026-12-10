@@ -6,6 +6,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+find_program(MAKE_EXE NAMES make)
+
 find_package(Vulkan REQUIRED)
 include(FetchContent)
 
@@ -20,6 +22,15 @@ set(GLFW_BUILD_TESTS OFF)
 set(GLFW_BUILD_EXAMPLES OFF)
 FetchContent_MakeAvailable(glfw)
 
+# Get GLM
+FetchContent_Declare(
+    glm
+    GIT_REPOSITORY https://github.com/g-truc/glm.git
+    GIT_TAG        1.0.3
+)
+set(GLM_BUILD_TESTS OFF)
+FetchContent_MakeAvailable(glm)
+
 # Get STB
 FetchContent_Declare(
     stb
@@ -32,11 +43,32 @@ target_include_directories(stb_image INTERFACE ${stb_SOURCE_DIR})
 
 add_executable(${PROJECT_NAME}
     src/main.cpp
+    src/renderer/renderer.cpp
+    src/platform/glfw/glfw.cpp
+    src/renderer/vulkan/VulkanManager.cpp
+    src/renderer/vulkan/shader/ShaderManager.cpp
+    src/renderer/vulkan/pipeline/PipelineManager.cpp
+    src/renderer/vulkan/pipeline/GraphicsPipeline.cpp
+    src/renderer/vulkan/pipeline/GraphicsPipelineDescription.cpp
+    src/renderer/vulkan/swapchain/Swapchain.cpp
+    src/renderer/vulkan/resource/common.cpp
+    src/renderer/vulkan/resource/MappedDescriptorBuffer.cpp
 )
 
-target_include_directories(${PROJECT_NAME} PRIVATE include)
+target_include_directories(${PROJECT_NAME} PRIVATE include src)
 target_link_libraries(${PROJECT_NAME}
     PRIVATE Vulkan::Vulkan
             glfw
+            glm
             stb_image
 )
+target_compile_definitions(${PROJECT_NAME} PRIVATE _DEBUG)
+
+# Compile shaders
+add_custom_target(CompileShaders ALL
+    COMMAND ${MAKE_EXE} -C "${CMAKE_CURRENT_SOURCE_DIR}/assets/shaders"
+    COMMENT "Building SPIR-V shaders"
+    VERBATIM
+)
+
+add_dependencies(${PROJECT_NAME} CompileShaders)

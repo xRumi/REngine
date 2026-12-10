@@ -1,10 +1,18 @@
-#include "core/logger.hpp"
+#include "platform/platform.hpp"
+#include "renderer/renderer.hpp"
 
 int main() {
-    Logger logger;
+    Platform platform{"REngine", 0, 0, 600, 600};
+    Renderer renderer{platform};
 
-    logger.fatal("This is fatal message");
-    logger.debug("This is debug message");
+    renderer.setTargetFPS(60);
+    renderer.start();
+
+    while (!platform.windowClosed) {
+        platform.pullEvent();
+    }
+
+    renderer.joinRendererThread();
 
     return 0;
 }

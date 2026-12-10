@@ -1,6 +1,8 @@
 #pragma once
 
+#include <atomic>
 #include <string>
+#include "glm/glm.hpp"
 
 #define VK_USE_PLATFORM_WAYLAND_KHR
 #include <vulkan/vulkan.h>
@@ -15,14 +17,15 @@ public:
 
     GLFWwindow* window;
 
-    int width;
-    int height;
-    bool isWindowClosed;
-    bool isWindowResizable;
+    std::atomic<int> width;
+    std::atomic<int> height;
+    std::atomic<bool> windowClosed;
+    std::atomic<bool> windowResizable;
+    std::atomic<bool> windowResized;
+
+    glm::vec2 lastPointerPos;
+    glm::vec2 currPointerPos;
 
     void pullEvent();
 private:
-
-    void glfw_window_size(GLFWwindow* window, int width, int height);
-    void glfw_cursor_pos(GLFWwindow* window, double xpos, double ypos);
 };

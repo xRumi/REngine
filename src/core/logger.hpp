@@ -1,3 +1,5 @@
+#pragma once
+
 #include <iomanip>
 #include <iostream>
 #include <mutex>
@@ -37,14 +39,18 @@ public:
     Logger(){};
     ~Logger(){};
 
+    // Logs the fatal error and exits with status -1
     template<typename... Args>
     void fatal(const char* format, Args... args) {
         log(LogLevel::FATAL, format, args...);
+        std::exit(-1);
     };
 
+    // Logs the error and exits with status -1
     template<typename... Args>
     void error(const char* format, Args... args) {
         log(LogLevel::ERROR, format, args...);
+        std::exit(-1);
     };
 
     template<typename... Args>
@@ -109,3 +115,6 @@ private:
         }
     }
 };
+
+// Default logger.
+static Logger logger;

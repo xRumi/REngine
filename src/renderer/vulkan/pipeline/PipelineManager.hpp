@@ -1,0 +1,21 @@
+#pragma once
+
+#include "renderer/vulkan/VulkanContext.hpp"
+#include "renderer/vulkan/pipeline/GraphicsPipeline.hpp"
+#include "renderer/vulkan/pipeline/GraphicsPipelineDescription.hpp"
+
+#include <unordered_map>
+
+class PipelineManager {
+public:
+    PipelineManager(VulkanContext& context, ShaderManager& shaderManager) : context(context), shaderManager(shaderManager) {};
+    ~PipelineManager() = default;
+
+    void createDefaultGraphicsPipelines();
+    GraphicsPipeline& createGraphicsPipeline(GraphicsPipelineDescription& description);
+private:
+    VulkanContext& context;
+    ShaderManager& shaderManager;
+
+    std::unordered_map<GraphicsPipelineType, GraphicsPipeline> graphicsPipelineMap;
+};

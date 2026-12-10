@@ -2,10 +2,10 @@
 
 # Prerequisites
 ## Linux
-1. gcc, CMake, libxkbcommon
+1. gcc, cmake, make, libxkbcommon
 2. Vulkan
 ## Windows
-1. gcc, CMake
+1. gcc, cmake, make
 2. Vulkan
 
 # Building & Running
