@@ -2,6 +2,7 @@
 #include <cstring>
 #include <thread>
 #include "core/logger.hpp"
+#include "resource/types.hpp"
 
 void VulkanManager::run() {
     prepare();
@@ -13,22 +14,41 @@ void VulkanManager::setTargetFrameTime(double frameTime) {
     targetFrameTime = frameTime;
 }
 
-void VulkanManager::prepare() {
-    createInstanceAndSurface();
-    pickPhysicalDevice();
-    createLogicalDevice();
-    createSwapchain();
-    createRenderPass();
-    createCommandPool();
-    createCommandBuffers();
-    createColorResources();
-    createDepthResources();
-    createFramebuffers();
-    createSyncObjects();
-    createDescriptorPool();
+void VulkanManager::createTestTriangle() {
+    std::vector<Vertex> vertices(3);
+    vertices[0].position = {0.5, 0, 0};
+    vertices[0].color = {1, 0, 0, 1};
 
-    shaderManager.createShaderModules();
-    pipelineManager.createDefaultGraphicsPipelines();
+    vertices[1].position = {-0.5, 0, 0};
+    vertices[1].color = {1, 1, 0, 1};
+
+    vertices[2].position = {0, 0.5, 0};
+    vertices[2].color = {1, 1, 1, 1};
+
+    std::vector<uint32_t> indices = {0, 1, 2};
+
+    createVertexBuffer(context, vertices, &vertexBuffer, &vertexBufferMemory);
+    createIndexBuffer(context, indices, &indexBuffer, &indexBufferMemory);
+}
+
+void VulkanManager::prepare() {
+  createInstanceAndSurface();
+  pickPhysicalDevice();
+  createLogicalDevice();
+  createSwapchain();
+  createRenderPass();
+  createCommandPool();
+  createCommandBuffers();
+  createColorResources();
+  createDepthResources();
+  createFramebuffers();
+  createSyncObjects();
+  createDescriptorPool();
+
+  shaderManager.createShaderModules();
+  pipelineManager.createDefaultGraphicsPipelines();
+
+  createTestTriangle();
 }
 
 void VulkanManager::destroy() {
@@ -100,6 +120,27 @@ void VulkanManager::recordCommandBuffer(const VkCommandBuffer commandBuffer, uin
     updateFrameUBO(deltaTime);
 
     // draw something
+    void* currPipeline = nullptr;
+
+    for (int i = 0; i < (int)GraphicsPipelineType::PIPELINE_TYPE_MAX; i++) {
+        GraphicsPipelineType type = (GraphicsPipelineType)i;
+
+        if (!pipelineManager.hasGraphicsPipeline(type)) continue;
+        auto& graphicsPipeline = pipelineManager.getGraphicsPipeline(type);
+
+        graphicsPipeline.bind(commandBuffer, &currPipeline);
+
+        VkDeviceSize offsets[] = {0};
+
+        PushConstant0 pushConstant0{};
+        vkCmdPushConstants(commandBuffer, graphicsPipeline.getPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(PushConstant0), &pushConstant0);
+
+        vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertexBuffer, offsets);
+        vkCmdBindIndexBuffer(commandBuffer, indexBuffer, 0, VK_INDEX_TYPE_UINT32);
+        vkCmdDrawIndexed(commandBuffer, 3, 1, 0, 0, 0);
+    }
+
+    // draw end
 
     vkCmdEndRenderPass(commandBuffer);
 

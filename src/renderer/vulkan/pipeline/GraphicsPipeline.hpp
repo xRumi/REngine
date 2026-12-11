@@ -10,21 +10,23 @@ public:
     ~GraphicsPipeline() {};
 
     void create(GraphicsPipelineDescription description);
+    void addDescriptorBuffer(const std::string& name, int set, int binding, VkDescriptorType descriptorType, VkDeviceSize size, int count);
+    void* getDescriptorBuffer(const std::string& name, int index);
+    void bind(VkCommandBuffer commandBuffer, void** currPipeline);
 
+    VkPipeline getPipeline();
+    VkPipelineLayout getPipelineLayout();
 private:
     VulkanContext& context;
 
     VkPipeline pipeline;
     VkPipelineLayout pipelineLayout;
     std::vector<VkDescriptorSetLayout> descriptorSetLayouts;
-    std::vector<VkDescriptorSet> descriptorSets;
 
-    MappedDescriptorBuffer frameUBO{context};
-    MappedDescriptorBuffer lightUBO{context};
-    MappedDescriptorBuffer SSBO_0{context};
+    std::unordered_map<std::string, MappedDescriptorBuffer> descriptorBufferMap;
+    std::unordered_map<std::string, int> descriptorBufferNameToSetIndexMap;
 
     void createDescriptorSetLayouts(GraphicsPipelineDescription description);
     void createPipelineLayout(GraphicsPipelineDescription description);
     void createPipeline(GraphicsPipelineDescription description);
-    void createDescriptorSets();
 };

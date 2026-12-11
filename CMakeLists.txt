@@ -43,8 +43,8 @@ target_include_directories(stb_image INTERFACE ${stb_SOURCE_DIR})
 
 add_executable(${PROJECT_NAME}
     src/main.cpp
-    src/renderer/renderer.cpp
     src/platform/glfw/glfw.cpp
+    src/renderer/renderer.cpp
     src/renderer/vulkan/VulkanManager.cpp
     src/renderer/vulkan/shader/ShaderManager.cpp
     src/renderer/vulkan/pipeline/PipelineManager.cpp

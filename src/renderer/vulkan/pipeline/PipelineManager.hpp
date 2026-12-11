@@ -13,6 +13,9 @@ public:
 
     void createDefaultGraphicsPipelines();
     GraphicsPipeline& createGraphicsPipeline(GraphicsPipelineDescription& description);
+
+    bool hasGraphicsPipeline(GraphicsPipelineType type);
+    GraphicsPipeline& getGraphicsPipeline(GraphicsPipelineType type);
 private:
     VulkanContext& context;
     ShaderManager& shaderManager;

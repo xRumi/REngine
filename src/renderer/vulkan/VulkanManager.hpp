@@ -20,6 +20,10 @@ private:
 
     std::atomic<double> targetFrameTime;
 
+    VkBuffer vertexBuffer, indexBuffer;
+    VkDeviceMemory vertexBufferMemory, indexBufferMemory;
+    void createTestTriangle();
+
     void prepare();
     void mainLoop();
     void drawFrame(double deltaTime);

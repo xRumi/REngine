@@ -1,5 +1,6 @@
 #pragma once
 
+#include "resource/types.hpp"
 #include "vulkan/vulkan_core.h"
 #include "platform/platform.hpp"
 #include <chrono>
@@ -80,8 +81,8 @@ void copyBufferToImage(VulkanContext& internalStateRenderer, VkBuffer buffer, Vk
 void createBuffer(VulkanContext& internalStateRenderer, VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties, VkBuffer* buffer, VkDeviceMemory* bufferMemory);
 void copyBuffer(VulkanContext& internalStateRenderer, VkBuffer srcBuffer, VkBuffer dstBuffer, VkDeviceSize size);
 
-// void createVertexBuffer(VulkanContext& internalStateRenderer, Vertex* vertices, VkBuffer* vertexBuffer, VkDeviceMemory* vertexBufferMemory);
-// void createIndexBuffer(VulkanContext& internalStateRenderer, uint32_t* indices, VkBuffer* indexBuffer, VkDeviceMemory* indexBufferMemory);
+void createVertexBuffer(VulkanContext& internalStateRenderer, std::vector<Vertex> vertices, VkBuffer* vertexBuffer, VkDeviceMemory* vertexBufferMemory);
+void createIndexBuffer(VulkanContext& internalStateRenderer, std::vector<uint32_t> indices, VkBuffer* indexBuffer, VkDeviceMemory* indexBufferMemory);
 
 void createTextureImage(VulkanContext& internalStateRenderer, void* pixels, uint32_t width, uint32_t height, uint32_t mipLevels, VkImage* textureImage, VkImageView* textureImageView, VkDeviceMemory* textureImageMemory);
 void generateMipmaps(VulkanContext& internalStateRenderer, VkImage image, uint32_t width, uint32_t height, VkFormat format, uint32_t mipLevels);

@@ -10,6 +10,7 @@ int main() {
 
     while (!platform.windowClosed) {
         platform.pullEvent();
+        std::this_thread::sleep_for(std::chrono::milliseconds((int)(1.0 / 60 * 1000)));
     }
 
     renderer.joinRendererThread();

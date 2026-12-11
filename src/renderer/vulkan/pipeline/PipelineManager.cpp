@@ -1,19 +1,26 @@
 #include "PipelineManager.hpp"
 #include "core/logger.hpp"
+#include "resource/types.hpp"
 
 GraphicsPipeline &PipelineManager::createGraphicsPipeline(GraphicsPipelineDescription &description) {
-  GraphicsPipelineType type = description.type;
+    GraphicsPipelineType type = description.type;
 
-  if (graphicsPipelineMap.count(type)) {
-    logger.error("GraphicsPipeline '%s' already exists", description.typeToString().c_str());
-  }
+    if (graphicsPipelineMap.count(type)) {
+        logger.error("GraphicsPipeline '%s' already exists", description.typeToString().c_str());
+    }
 
-  auto [pair, ok] = graphicsPipelineMap.try_emplace(type, context);
+    auto [pair, ok] = graphicsPipelineMap.try_emplace(type, context);
 
-  GraphicsPipeline &graphicsPipeline = pair->second;
-  graphicsPipeline.create(description);
+    GraphicsPipeline &graphicsPipeline = pair->second;
+    graphicsPipeline.create(description);
 
-  return graphicsPipeline;
+    return graphicsPipeline;
+}
+bool PipelineManager::hasGraphicsPipeline(GraphicsPipelineType type) {
+  return graphicsPipelineMap.count(type) != 0;
+}
+GraphicsPipeline & PipelineManager::getGraphicsPipeline(GraphicsPipelineType type) {
+    return graphicsPipelineMap.at(type);
 }
 
 void PipelineManager::createDefaultGraphicsPipelines() {
@@ -62,7 +69,10 @@ void PipelineManager::createDefaultGraphicsPipelines() {
                 description.addDescriptorSetLayoutBinding(1, 1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT);
                 description.addDescriptorSetLayoutBinding(2, 1, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VK_SHADER_STAGE_VERTEX_BIT);
 
-                createGraphicsPipeline(description);
+                auto& pipeline = createGraphicsPipeline(description);
+
+                pipeline.addDescriptorBuffer("frameUBO", 0, 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, sizeof(FrameUBO), MAX_FRAMES_IN_FLIGHT);
+                pipeline.addDescriptorBuffer("lightUBO", 0, 1, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, sizeof(LightUBO), MAX_FRAMES_IN_FLIGHT);
             }
             case GraphicsPipelineType::Wireframe:
             case GraphicsPipelineType::Unlit:

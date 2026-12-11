@@ -42,3 +42,8 @@ void MappedDescriptorBuffer::create(VkDescriptorSetLayout layout, uint64_t bindi
         vkUpdateDescriptorSets(context.device, writeDescriptors.size(), writeDescriptors.data(), 0, NULL);
     }
 }
+
+void *MappedDescriptorBuffer::get(int index) { return maps.at(index); }
+VkDescriptorSet* MappedDescriptorBuffer::getDescriptorSet(int index) {
+    return &descriptorSets.at(index);
+}

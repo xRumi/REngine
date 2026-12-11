@@ -7,11 +7,42 @@ void GraphicsPipeline::create(GraphicsPipelineDescription description) {
     createPipelineLayout(description);
     createPipeline(description);
 
-    frameUBO.create(descriptorSetLayouts[0], 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, sizeof(FrameUBO), MAX_FRAMES_IN_FLIGHT);
-    lightUBO.create(descriptorSetLayouts[0], 1, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, sizeof(LightUBO), MAX_FRAMES_IN_FLIGHT);
-
     logger.info("GraphicsPipeline '%s' created", description.typeToString().c_str());
 }
+void GraphicsPipeline::addDescriptorBuffer(const std::string &name, int set, int binding, VkDescriptorType descriptorType, VkDeviceSize size, int count) {
+    if (descriptorBufferMap.count(name)) {
+        logger.error("GraphicsPipeline.addDescriptorBuffer: name '%s' already exists", name.c_str());
+    }
+    auto [pair, ok] = descriptorBufferMap.try_emplace(name, context);
+
+    if (!ok) {
+        logger.error("GraphicsPipeline.addDescriptorBuffer: failed to emplace");
+    }
+
+    pair->second.create(descriptorSetLayouts[set], binding, descriptorType, size, count);
+
+    descriptorBufferNameToSetIndexMap[name] = set;
+}
+void* GraphicsPipeline::getDescriptorBuffer(const std::string &name, int index) {
+    if (!descriptorBufferMap.count(name)) {
+        logger.error("GraphicsPipeline.getDescriptorBuffer: name '%s' does not exists", name.c_str());
+    }
+    return descriptorBufferMap.at(name).get(index);
+}
+void GraphicsPipeline::bind(VkCommandBuffer commandBuffer, void **currPipeline) {
+    if (*currPipeline != this) {
+        vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+
+        for (auto [key, value] : descriptorBufferMap) {
+            vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, descriptorBufferNameToSetIndexMap[key], 1, value.getDescriptorSet(context.currentFrame), 0, NULL);
+        }
+
+        *currPipeline = this;
+    }
+}
+
+VkPipeline GraphicsPipeline::getPipeline() { return pipeline; }
+VkPipelineLayout GraphicsPipeline::getPipelineLayout() { return pipelineLayout; }
 
 void GraphicsPipeline::createDescriptorSetLayouts(GraphicsPipelineDescription description) {
     descriptorSetLayouts.resize(description.descriptorSetLayoutBindingMap.size());
