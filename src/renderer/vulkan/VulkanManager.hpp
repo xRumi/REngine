@@ -9,6 +9,7 @@ public:
 
     void run();
     void setTargetFrameTime(double frameTime);
+    void setCamera(Camera camera);
 
 private:
     Platform& platform;
@@ -23,6 +24,8 @@ private:
     VkBuffer vertexBuffer, indexBuffer;
     VkDeviceMemory vertexBufferMemory, indexBufferMemory;
     void createTestTriangle();
+
+    SharedCamera sharedCamera;
 
     void prepare();
     void mainLoop();

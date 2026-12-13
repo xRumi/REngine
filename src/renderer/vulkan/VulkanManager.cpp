@@ -2,6 +2,8 @@
 #include <cstring>
 #include <thread>
 #include "core/logger.hpp"
+#include "glm/ext/matrix_clip_space.hpp"
+#include "glm/ext/matrix_transform.hpp"
 #include "resource/types.hpp"
 
 void VulkanManager::run() {
@@ -13,17 +15,20 @@ void VulkanManager::run() {
 void VulkanManager::setTargetFrameTime(double frameTime) {
     targetFrameTime = frameTime;
 }
+void VulkanManager::setCamera(Camera camera) {
+    sharedCamera.set(camera);
+}
 
 void VulkanManager::createTestTriangle() {
     std::vector<Vertex> vertices(3);
-    vertices[0].position = {0.5, 0, 0};
+    vertices[0].position = {0.5, 0, -10};
     vertices[0].color = {1, 0, 0, 1};
 
-    vertices[1].position = {-0.5, 0, 0};
-    vertices[1].color = {1, 1, 0, 1};
+    vertices[1].position = {0, 0.5, -10};
+    vertices[1].color = {1, 1, 1, 1};
 
-    vertices[2].position = {0, 0.5, 0};
-    vertices[2].color = {1, 1, 1, 1};
+    vertices[2].position = {-0.5, 0, -10};
+    vertices[2].color = {1, 1, 0, 1};
 
     std::vector<uint32_t> indices = {0, 1, 2};
 
@@ -60,9 +65,9 @@ void VulkanManager::mainLoop() {
 
     while (!platform.windowClosed) {
         auto currentFrameTime = std::chrono::steady_clock::now();
-        std::chrono::duration<double> elapsed = currentFrameTime - lastFrameTime;
+        std::chrono::duration<double> deltaTime = currentFrameTime - lastFrameTime;
 
-        drawFrame(elapsed.count());
+        drawFrame(deltaTime.count());
 
         std::chrono::duration<double> frameTime = std::chrono::steady_clock::now() - currentFrameTime;
         if (frameTime.count() < targetFrameTime) {
@@ -78,6 +83,16 @@ void VulkanManager::mainLoop() {
 void VulkanManager::updateFrameUBO(double deltaTime) {
     double elapsedTime = std::chrono::duration<double>(std::chrono::steady_clock::now() - context.startTime).count();
     (void)elapsedTime;
+
+    Camera camera = sharedCamera.get();
+
+    FrameUBO frameUBO = {};
+    frameUBO.projection = glm::perspectiveRH_ZO(glm::radians(45.f), static_cast<float>(context.swapchainImageExtent.width) / context.swapchainImageExtent.height, .1f, 100.f);
+    frameUBO.view = glm::lookAtRH(camera.position, camera.position + camera.front, glm::vec3(0.f, 1.f, 0.f));
+    frameUBO.cameraPos = glm::vec4(camera.position, 0);
+
+    auto& pipeline = pipelineManager.getGraphicsPipeline(GraphicsPipelineType::PBR);
+    memcpy(pipeline.getDescriptorBuffer("frameUBO", context.currentFrame), &frameUBO, sizeof(FrameUBO));
 }
 
 void VulkanManager::recordCommandBuffer(const VkCommandBuffer commandBuffer, uint32_t imageIndex, double deltaTime) {
@@ -105,9 +120,9 @@ void VulkanManager::recordCommandBuffer(const VkCommandBuffer commandBuffer, uin
 
     VkViewport viewport = {};
     viewport.x = 0.0f;
-    viewport.y = 0.0f;
-    viewport.width = (float)platform.width;
-    viewport.height = (float)platform.height;
+    viewport.y = static_cast<float>(platform.height);
+    viewport.width = static_cast<float>(platform.width);
+    viewport.height = -static_cast<float>(platform.height);
     viewport.minDepth = 0.0f;
     viewport.maxDepth = 1.0f;
     vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
