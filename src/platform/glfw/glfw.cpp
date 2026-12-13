@@ -38,6 +38,47 @@ Platform::~Platform() {
 }
 
 void Platform::pullEvent() {
-    if (glfwWindowShouldClose(window)) windowClosed = true;
+    if (glfwWindowShouldClose(window))
+        windowClosed = true;
     glfwPollEvents();
+}
+void Platform::lockPointer() {
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+}
+void Platform::unlockPointer() {
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+}
+void Platform::hidePointer() {
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_CAPTURED);
+}
+void Platform::unhidePointer() {
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+}
+void Platform::setResizeable(bool value) {
+    glfwSetWindowAttrib(window, GLFW_RESIZABLE, value ? GLFW_TRUE : GLFW_FALSE);
+    windowResizable = value;
+}
+void Platform::setWindowFullScreen(bool value) {
+    glfwSetWindowMonitor(window, value ? glfwGetPrimaryMonitor() : NULL, 0, 0, width, height, GLFW_DONT_CARE);
+}
+bool Platform::isKeyDown(int key) {
+    return glfwGetKey(window, key) == GLFW_PRESS;
+}
+bool Platform::isPointerLocked() {
+    return glfwGetInputMode(window, GLFW_CURSOR) == GLFW_CURSOR_DISABLED;
+}
+bool Platform::isWindowFocused() {
+    return glfwGetWindowAttrib(window, GLFW_FOCUSED) == GLFW_TRUE;
+}
+
+glm::vec2 Platform::getPointerRelativePos() {
+    glm::vec2 ret = currPointerPos - lastPointerPos;
+    lastPointerPos = currPointerPos;
+    return ret;
+}
+
+glm::vec2 Platform::getCurrPointerPos() {
+    double xpos, ypos;
+    glfwGetCursorPos(window, &xpos, &ypos);
+    return glm::vec2(xpos, ypos);
 }

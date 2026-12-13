@@ -25,7 +25,21 @@ public:
 
     glm::vec2 lastPointerPos;
     glm::vec2 currPointerPos;
+    glm::vec2 getPointerRelativePos();
+    glm::vec2 getCurrPointerPos();
+
+    int getPointerXOffset();
+    int getPointerYOffset();
 
     void pullEvent();
+    void lockPointer();
+    void unlockPointer();
+    void hidePointer();
+    void unhidePointer();
+    void setResizeable(bool enable);
+    void setWindowFullScreen(bool fullscreen);
+    bool isKeyDown(int key);
+    bool isPointerLocked();
+    bool isWindowFocused();
 private:
 };
