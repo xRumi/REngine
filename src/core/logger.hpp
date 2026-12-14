@@ -34,9 +34,12 @@
 
 enum class LogLevel { FATAL, ERROR, WARN, INFO, DEBUG, TRACE, TEST };
 
+static std::mutex loggerMtx;
+
 class Logger {
 public:
     Logger(){};
+    Logger(const std::string& prefix) : prefix(prefix + " | ") {};
     ~Logger(){};
 
     // Logs the fatal error and exits with status -1
@@ -78,7 +81,7 @@ public:
         log(LogLevel::TEST, format, args...);
     };
 private:
-    std::mutex mtx;
+    std::string prefix;
 
     template<typename... Args>
     void log(LogLevel level, const char* format, Args... args) {
@@ -96,9 +99,9 @@ private:
         auto now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
 
         std::ostringstream entry;
-        entry << std::put_time(std::localtime(&now), "%I:%M:%S %p") << levelToString(level) << buf.data() << ANSI_RESET_ALL << '\n';
+        entry << std::put_time(std::localtime(&now), "%I:%M:%S %p") << levelToString(level) << prefix << buf.data() << ANSI_RESET_ALL << '\n';
 
-        std::lock_guard<std::mutex> lock(mtx);
+        std::lock_guard<std::mutex> lock(loggerMtx);
         std::cout << entry.str();
     }
 

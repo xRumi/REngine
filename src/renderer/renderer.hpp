@@ -6,13 +6,14 @@
 
 class Renderer {
 public:
-    Renderer(Platform& platform);
+    Renderer(Platform& platform) : platform{platform}, vulkanManager{platform} {};
     ~Renderer() = default;
     Renderer(const Renderer&) = delete;
     Renderer& operator=(const Renderer&) = delete;
 
     void start();
     void joinRendererThread();
+    void waitForRendererReady();
     void setTargetFPS(int fps);
     void setCamera(Camera camera);
 

@@ -19,12 +19,12 @@ public:
 
     std::atomic<int> width;
     std::atomic<int> height;
-    std::atomic<bool> windowClosed;
-    std::atomic<bool> windowResizable;
-    std::atomic<bool> windowResized;
+    std::atomic<bool> windowClosed{};
+    std::atomic<bool> windowResizable{};
+    std::atomic<bool> windowResized{};
 
-    glm::vec2 lastPointerPos;
-    glm::vec2 currPointerPos;
+    glm::vec2 lastPointerPos{};
+    glm::vec2 currPointerPos{};
     glm::vec2 getPointerRelativePos();
     glm::vec2 getCurrPointerPos();
 

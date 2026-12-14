@@ -7,6 +7,8 @@ class VulkanManager {
 public:
     VulkanManager(Platform& platform) : platform(platform), context(platform) {};
 
+    std::atomic<bool> ready{};
+
     void run();
     void setTargetFrameTime(double frameTime);
     void setCamera(Camera camera);

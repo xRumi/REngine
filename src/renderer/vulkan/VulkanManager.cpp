@@ -21,13 +21,16 @@ void VulkanManager::setCamera(Camera camera) {
 
 void VulkanManager::createTestTriangle() {
     std::vector<Vertex> vertices(3);
-    vertices[0].position = {0.5, 0, -10};
+
+    float distance = -5;
+
+    vertices[0].position = {0.5, 0, distance};
     vertices[0].color = {1, 0, 0, 1};
 
-    vertices[1].position = {0, 0.5, -10};
+    vertices[1].position = {0, 0.5, distance};
     vertices[1].color = {1, 1, 1, 1};
 
-    vertices[2].position = {-0.5, 0, -10};
+    vertices[2].position = {-0.5, 0, distance};
     vertices[2].color = {1, 1, 0, 1};
 
     std::vector<uint32_t> indices = {0, 1, 2};
@@ -37,23 +40,26 @@ void VulkanManager::createTestTriangle() {
 }
 
 void VulkanManager::prepare() {
-  createInstanceAndSurface();
-  pickPhysicalDevice();
-  createLogicalDevice();
-  createSwapchain();
-  createRenderPass();
-  createCommandPool();
-  createCommandBuffers();
-  createColorResources();
-  createDepthResources();
-  createFramebuffers();
-  createSyncObjects();
-  createDescriptorPool();
+    createInstanceAndSurface();
+    pickPhysicalDevice();
+    createLogicalDevice();
+    createSwapchain();
+    createRenderPass();
+    createCommandPool();
+    createCommandBuffers();
+    createColorResources();
+    createDepthResources();
+    createFramebuffers();
+    createSyncObjects();
+    createDescriptorPool();
 
-  shaderManager.createShaderModules();
-  pipelineManager.createDefaultGraphicsPipelines();
+    shaderManager.createShaderModules();
+    pipelineManager.createDefaultGraphicsPipelines();
 
-  createTestTriangle();
+    createTestTriangle();
+
+    ready = true;
+    ready.notify_all();
 }
 
 void VulkanManager::destroy() {

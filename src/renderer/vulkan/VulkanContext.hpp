@@ -9,17 +9,30 @@
 #define MAX_FRAMES_IN_FLIGHT 2
 #define MAX_UI_CHARACTERS 65536
 
+struct AllocatedBuffer {
+    VkBuffer buffer = VK_NULL_HANDLE;
+    VkDeviceMemory memory = VK_NULL_HANDLE;
+};
+
+struct AllocatedImage {
+    VkImage image = VK_NULL_HANDLE;
+    VkDeviceMemory memory = VK_NULL_HANDLE;
+    VkImageView imageView = VK_NULL_HANDLE;
+    VkExtent3D extent{};
+    VkFormat format = VK_FORMAT_UNDEFINED;
+};
+
 struct SwapchainSupportDetails {
     VkSurfaceCapabilitiesKHR capabilities;
     std::vector<VkSurfaceFormatKHR> formats;
     std::vector<VkPresentModeKHR> presentModes;
-    bool isComplete;
+    bool isComplete{};
 };
 
 struct QueueFamilyIndices {
-    int32_t graphicsFamily;
-    int32_t presentFamily;
-    bool isComplete;
+    int32_t graphicsFamily{};
+    int32_t presentFamily{};
+    bool isComplete{};
 };
 
 class VulkanContext {
@@ -73,20 +86,20 @@ uint32_t findMemoryType(VulkanContext& context, uint32_t typeFilter, VkMemoryPro
 void createImage(VulkanContext& context, uint32_t width, uint32_t height, VkFormat format, uint32_t mipLevels, VkSampleCountFlagBits sampleCount, VkImageTiling tiling, VkImageUsageFlags usage, VkMemoryPropertyFlags properties, VkImage* image, VkDeviceMemory* imageMemory);
 void createImageView(VulkanContext& context, VkImageView* imageView, VkImage image, VkFormat imageFormat, uint32_t mipLevels, VkImageAspectFlags imageAspect);
 
-VkCommandBuffer beginSingleTimeCommands(VulkanContext& internalStateRenderer);
-void endSingleTimeCommands(VulkanContext& internalStateRenderer, VkCommandBuffer commandBuffer);
-void transitionImageLayout(VulkanContext& internalStateRenderer, VkImage image, VkFormat format, uint32_t mipLevels,VkImageLayout oldLayout, VkImageLayout newLayout);
-void copyBufferToImage(VulkanContext& internalStateRenderer, VkBuffer buffer, VkImage image, uint32_t width, uint32_t height);
+VkCommandBuffer beginSingleTimeCommands(VulkanContext& context);
+void endSingleTimeCommands(VulkanContext& context, VkCommandBuffer commandBuffer);
+void transitionImageLayout(VulkanContext& context, VkImage image, VkFormat format, uint32_t mipLevels,VkImageLayout oldLayout, VkImageLayout newLayout);
+void copyBufferToImage(VulkanContext& context, VkBuffer buffer, VkImage image, uint32_t width, uint32_t height);
 
-void createBuffer(VulkanContext& internalStateRenderer, VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties, VkBuffer* buffer, VkDeviceMemory* bufferMemory);
-void copyBuffer(VulkanContext& internalStateRenderer, VkBuffer srcBuffer, VkBuffer dstBuffer, VkDeviceSize size);
+void createBuffer(VulkanContext& context, VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties, VkBuffer* buffer, VkDeviceMemory* bufferMemory);
+void copyBuffer(VulkanContext& context, VkBuffer srcBuffer, VkBuffer dstBuffer, VkDeviceSize size);
 
-void createVertexBuffer(VulkanContext& internalStateRenderer, std::vector<Vertex> vertices, VkBuffer* vertexBuffer, VkDeviceMemory* vertexBufferMemory);
-void createIndexBuffer(VulkanContext& internalStateRenderer, std::vector<uint32_t> indices, VkBuffer* indexBuffer, VkDeviceMemory* indexBufferMemory);
+void createVertexBuffer(VulkanContext& context, std::vector<Vertex> vertices, VkBuffer* vertexBuffer, VkDeviceMemory* vertexBufferMemory);
+void createIndexBuffer(VulkanContext& context, std::vector<uint32_t> indices, VkBuffer* indexBuffer, VkDeviceMemory* indexBufferMemory);
 
-void createTextureImage(VulkanContext& internalStateRenderer, void* pixels, uint32_t width, uint32_t height, uint32_t mipLevels, VkImage* textureImage, VkImageView* textureImageView, VkDeviceMemory* textureImageMemory);
-void generateMipmaps(VulkanContext& internalStateRenderer, VkImage image, uint32_t width, uint32_t height, VkFormat format, uint32_t mipLevels);
-void createTextureSampler(VulkanContext& internalStateRenderer, VkSampler* textureSampler);
+void createTextureImage(VulkanContext& context, void* pixels, uint32_t width, uint32_t height, uint32_t mipLevels, VkImage* textureImage, VkImageView* textureImageView, VkDeviceMemory* textureImageMemory);
+void generateMipmaps(VulkanContext& context, VkImage image, uint32_t width, uint32_t height, VkFormat format, uint32_t mipLevels);
+void createTextureSampler(VulkanContext& context, VkSampler* textureSampler);
 
 typedef struct PipelineOptionPushConstant {
     VkDeviceSize size;

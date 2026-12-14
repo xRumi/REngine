@@ -41,6 +41,14 @@ FetchContent_MakeAvailable(stb)
 add_library(stb_image INTERFACE)
 target_include_directories(stb_image INTERFACE ${stb_SOURCE_DIR})
 
+# Get fastgltf
+FetchContent_Declare(
+    fastgltf
+    GIT_REPOSITORY https://github.com/spnda/fastgltf.git
+    GIT_TAG        v1.0.2
+)
+FetchContent_MakeAvailable(fastgltf)
+
 add_executable(${PROJECT_NAME}
     src/main.cpp
     src/platform/glfw/glfw.cpp
@@ -53,6 +61,7 @@ add_executable(${PROJECT_NAME}
     src/renderer/vulkan/swapchain/Swapchain.cpp
     src/renderer/vulkan/resource/common.cpp
     src/renderer/vulkan/resource/MappedDescriptorBuffer.cpp
+    src/resource/Model.cpp
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE include src)
@@ -61,6 +70,7 @@ target_link_libraries(${PROJECT_NAME}
             glfw
             glm
             stb_image
+            fastgltf
 )
 target_compile_definitions(${PROJECT_NAME} PRIVATE _DEBUG)
 
