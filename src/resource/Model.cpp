@@ -27,6 +27,7 @@ void Model::loadFromGLTF(fastgltf::Parser& parser, const std::filesystem::path p
     for (auto& gltfNode : asset->nodes) {
         auto node = std::make_unique<Node>();
         node->name = gltfNode.name;
+        node->visible = gltfNode.visible;
 
         auto trs = std::get<fastgltf::TRS>(gltfNode.transform);
         node->translation = glm::vec3(trs.translation[0], trs.translation[1], trs.translation[2]);
@@ -35,7 +36,7 @@ void Model::loadFromGLTF(fastgltf::Parser& parser, const std::filesystem::path p
         node->updateLocalTransform();
 
         if (gltfNode.meshIndex.has_value()) {
-            node->mesh = &meshes.at(gltfNode.meshIndex.value());
+            node->mesh = meshes.at(gltfNode.meshIndex.value()).get();
         }
 
         nodes.emplace_back(std::move(node));
@@ -43,7 +44,7 @@ void Model::loadFromGLTF(fastgltf::Parser& parser, const std::filesystem::path p
 
     auto scene = asset->scenes[0];
     for (int i = 0; i < scene.nodeIndices.size(); i++) {
-        rootNodes.push_back(nodes[scene.nodeIndices[i]].get());
+        rootNodes_.push_back(nodes[scene.nodeIndices[i]].get());
     }
 
     for (int i = 0; i < asset->nodes.size(); i++) {
@@ -64,9 +65,15 @@ std::string listAttributes(std::vector<fastgltf::Attribute> attributes) {
     return str;
 }
 
+MeshId getNextMeshId() {
+    static MeshId id{1};
+    return id++;
+}
+
 void Model::loadMeshes(fastgltf::Asset& asset) {
     for (auto gltfMesh : asset.meshes) {
         Mesh mesh{};
+        mesh.id = getNextMeshId();
         mesh.name = gltfMesh.name;
 
         std::vector<uint32_t> indices;
@@ -104,17 +111,24 @@ void Model::loadMeshes(fastgltf::Asset& asset) {
 
             // Position
             vertices.resize(initialVertexOffset + posAccessor.count);
-            fastgltf::iterateAccessor<glm::vec3>(asset, posAccessor, [&](glm::vec3 pos) {
-                Vertex vertex{};
-                vertex.position = pos;
-                vertices.push_back(vertex);
+            fastgltf::iterateAccessorWithIndex<glm::vec3>(asset, posAccessor, [&](glm::vec3 pos, std::size_t index) {
+                vertices[initialVertexOffset + index].position = pos;
             });
 
-            // Color
+            // Color; can be vec4 or vec3
             if (auto colorIt = p.findAttribute("COLOR_0"); colorIt != p.attributes.end()) {
-                fastgltf::iterateAccessorWithIndex<glm::vec4>(asset, asset.accessors[colorIt->accessorIndex], [&](glm::vec4 color, std::size_t index) {
-                    vertices[initialVertexOffset + index].color = color;
-                });
+                auto& accessor = asset.accessors[colorIt->accessorIndex];
+                if (accessor.type == fastgltf::AccessorType::Vec4) {
+                    fastgltf::iterateAccessorWithIndex<glm::vec4>(asset, accessor, [&](glm::vec4 color, std::size_t index) {
+                        vertices[initialVertexOffset + index].color = color;
+                    });
+                } else if (accessor.type == fastgltf::AccessorType::Vec3) {
+                    fastgltf::iterateAccessorWithIndex<glm::vec3>(asset, accessor, [&](glm::vec3 color, std::size_t index) {
+                        vertices[initialVertexOffset + index].color = glm::vec4(color, 1.0f);
+                    });
+                } else {
+                    logger.error("Unknown accessor type");
+                }
             }
 
             // Normal
@@ -137,12 +151,14 @@ void Model::loadMeshes(fastgltf::Asset& asset) {
                     vertices[initialVertexOffset + index].tangent = tangent;
                 });
             }
+
+            // TODO: Joints & Weights
         }
 
         mesh.indices = std::move(indices);
         mesh.vertices = std::move(vertices);
 
-        meshes.push_back(std::move(mesh));
+        meshes.push_back(std::make_unique<Mesh>(std::move(mesh)));
     }
 }
 

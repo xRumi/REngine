@@ -5,6 +5,8 @@
 #include "glm/ext/quaternion_float.hpp"
 #include "glm/ext/vector_float3.hpp"
 #include "fastgltf/parser.hpp"
+#include "glm/gtc/quaternion.hpp"
+#include "resource/Entity.hpp"
 #include "resource/types.hpp"
 #include <string>
 #include <vector>
@@ -23,10 +25,16 @@ struct MeshPrimitive {
 };
 
 struct Mesh {
+    MeshId id{nextId()};
     std::string name;
     std::vector<MeshPrimitive> primitives;
     std::vector<uint32_t> indices;
     std::vector<Vertex> vertices;
+private:
+    static MeshId nextId() {
+        static MeshId id{1};
+        return id++;
+    }
 };
 
 class Node {
@@ -35,6 +43,8 @@ public:
     Node* parent;
     std::vector<Node*> children;
     Mesh* mesh{};
+
+    bool visible;
 
     glm::vec3 translation{0.0f};
     glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
@@ -48,20 +58,70 @@ public:
 private:
 };
 
+enum class ModelId : int {};
+constexpr ModelId operator++(ModelId& id, int) noexcept {
+    ModelId oldId = id;
+    id = static_cast<ModelId>(static_cast<int>(id) + 1);
+    return oldId;
+}
+
 class Model {
 public:
-    std::string name;
-    std::atomic<bool> uploadedToGPU{false};
+    std::atomic<bool> uploaded{false};
 
     void loadFromGLTF(fastgltf::Parser& parser, const std::filesystem::path path);
 
+    template<typename Func>
+    void forEachMesh(Func&& fn) {
+        for (auto& mesh : meshes) {
+            fn(*mesh);
+        }
+    }
+    template<typename Func>
+    void forEachNode(Func&& fn) {
+        for (auto& node : nodes) {
+            fn(*node);
+        }
+    }
+    const std::vector<Node*>& rootNodes() { return rootNodes_; }
+    const ModelId id() const noexcept { return id_; }
+    const std::string& name() const noexcept { return name_; }
 private:
-    Logger logger{"Model"};
+    ModelId id_{nextId()};
+    std::string name_;
     std::vector<std::unique_ptr<Node>> nodes;
-    std::vector<Mesh> meshes;
-    std::vector<Node*> rootNodes;
+    std::vector<std::unique_ptr<Mesh>> meshes;
+    std::vector<Node*> rootNodes_;
     // materials
     // images
+    Logger logger{"Model"};
 
     void loadMeshes(fastgltf::Asset& asset);
+
+    static ModelId nextId() {
+        static ModelId id{1};
+        return id++;
+    }
+};
+
+class ModelEntity : public Entity {
+public:
+    ModelEntity(const std::string& title, Model& model) : Entity(title), model(model) {};
+
+    std::atomic<bool> visible{true};
+    Model& model;
+
+    glm::vec3 translation{0.0f};
+    glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
+    glm::vec3 scale{1.0f};
+
+    const glm::mat4 transform() const noexcept {
+        glm::mat4 T = glm::translate(glm::mat4(1.0f), translation);
+        glm::mat4 R = glm::mat4_cast(rotation);
+        glm::mat4 S = glm::scale(glm::mat4(1.0f), scale);
+
+        return T * R * S;
+    }
+private:
+
 };

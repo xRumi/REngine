@@ -2,7 +2,7 @@
 
 #include <atomic>
 #include <string>
-#include "glm/glm.hpp"
+#include "glm/ext/vector_float2.hpp"
 
 #define VK_USE_PLATFORM_WAYLAND_KHR
 #include <vulkan/vulkan.h>

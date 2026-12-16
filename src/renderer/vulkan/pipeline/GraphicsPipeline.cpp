@@ -29,7 +29,7 @@ void* GraphicsPipeline::getDescriptorBuffer(const std::string &name, int index) 
     }
     return descriptorBufferMap.at(name).get(index);
 }
-void GraphicsPipeline::bind(VkCommandBuffer commandBuffer, void **currPipeline) {
+void GraphicsPipeline::bind(VkCommandBuffer commandBuffer, GraphicsPipeline **currPipeline) {
     if (*currPipeline != this) {
         vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
 

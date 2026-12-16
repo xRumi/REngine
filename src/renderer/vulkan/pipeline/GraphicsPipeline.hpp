@@ -12,7 +12,7 @@ public:
     void create(GraphicsPipelineDescription description);
     void addDescriptorBuffer(const std::string& name, int set, int binding, VkDescriptorType descriptorType, VkDeviceSize size, int count);
     void* getDescriptorBuffer(const std::string& name, int index);
-    void bind(VkCommandBuffer commandBuffer, void** currPipeline);
+    void bind(VkCommandBuffer commandBuffer, GraphicsPipeline** currPipeline);
 
     VkPipeline getPipeline();
     VkPipelineLayout getPipelineLayout();

@@ -14,6 +14,6 @@ void Renderer::waitForRendererReady() {
 void Renderer::setTargetFPS(int fps) {
     vulkanManager.setTargetFrameTime(1.0 / fps);
 }
-void Renderer::setCamera(Camera camera) {
-    vulkanManager.setCamera(camera);
+void Renderer::setActiveScene(Scene& scene) {
+    vulkanManager.setActiveScene(scene);
 }

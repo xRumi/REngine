@@ -1,12 +1,10 @@
 #pragma once
 
+#include "glm/ext/vector_float3.hpp"
 #include <iomanip>
 #include <iostream>
 #include <mutex>
-#include <chrono>
-#include <cstdio>
-#include <vector>
-#include <sstream>
+#include <string>
 
 #define ANSI_RESET_ALL          "\x1b[0m"
 
@@ -38,48 +36,53 @@ static std::mutex loggerMtx;
 
 class Logger {
 public:
-    Logger(){};
-    Logger(const std::string& prefix) : prefix(prefix + " | ") {};
-    ~Logger(){};
+    Logger(){}
+    Logger(const std::string& prefix) : prefix(prefix + " | ") {}
+    ~Logger(){}
 
     // Logs the fatal error and exits with status -1
     template<typename... Args>
     void fatal(const char* format, Args... args) {
         log(LogLevel::FATAL, format, args...);
         std::exit(-1);
-    };
+    }
 
     // Logs the error and exits with status -1
     template<typename... Args>
     void error(const char* format, Args... args) {
         log(LogLevel::ERROR, format, args...);
         std::exit(-1);
-    };
+    }
 
     template<typename... Args>
     void warn(const char* format, Args... args) {
         log(LogLevel::WARN, format, args...);
-    };
+    }
 
     template<typename... Args>
     void info(const char* format, Args... args) {
         log(LogLevel::INFO, format, args...);
-    };
+    }
 
     template<typename... Args>
     void debug(const char* format, Args... args) {
         log(LogLevel::DEBUG, format, args...);
-    };
+    }
 
     template<typename... Args>
     void trace(const char* format, Args... args) {
         log(LogLevel::TRACE, format, args...);
-    };
+    }
 
     template<typename... Args>
     void test(const char* format, Args... args) {
         log(LogLevel::TEST, format, args...);
-    };
+    }
+
+    void debugVec3(glm::vec3 v) {
+        debug("%.2f, %.2f, %.2f", v.x, v.y, v.z);
+    }
+
 private:
     std::string prefix;
 

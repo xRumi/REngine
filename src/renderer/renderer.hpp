@@ -15,7 +15,7 @@ public:
     void joinRendererThread();
     void waitForRendererReady();
     void setTargetFPS(int fps);
-    void setCamera(Camera camera);
+    void setActiveScene(Scene& scene);
 
 private:
     VulkanManager vulkanManager;

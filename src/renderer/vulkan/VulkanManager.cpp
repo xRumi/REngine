@@ -4,6 +4,7 @@
 #include "core/logger.hpp"
 #include "glm/ext/matrix_clip_space.hpp"
 #include "glm/ext/matrix_transform.hpp"
+#include "resource/Model.hpp"
 #include "resource/types.hpp"
 
 void VulkanManager::run() {
@@ -15,9 +16,7 @@ void VulkanManager::run() {
 void VulkanManager::setTargetFrameTime(double frameTime) {
     targetFrameTime = frameTime;
 }
-void VulkanManager::setCamera(Camera camera) {
-    sharedCamera.set(camera);
-}
+void VulkanManager::setActiveScene(Scene& scene) { activeScene = &scene; }
 
 void VulkanManager::createTestTriangle() {
     std::vector<Vertex> vertices(3);
@@ -40,26 +39,26 @@ void VulkanManager::createTestTriangle() {
 }
 
 void VulkanManager::prepare() {
-    createInstanceAndSurface();
-    pickPhysicalDevice();
-    createLogicalDevice();
-    createSwapchain();
-    createRenderPass();
-    createCommandPool();
-    createCommandBuffers();
-    createColorResources();
-    createDepthResources();
-    createFramebuffers();
-    createSyncObjects();
-    createDescriptorPool();
+  createInstanceAndSurface();
+  pickPhysicalDevice();
+  createLogicalDevice();
+  createSwapchain();
+  createRenderPass();
+  createCommandPool();
+  createCommandBuffers();
+  createColorResources();
+  createDepthResources();
+  createFramebuffers();
+  createSyncObjects();
+  createDescriptorPool();
 
-    shaderManager.createShaderModules();
-    pipelineManager.createDefaultGraphicsPipelines();
+  shaderManager.createShaderModules();
+  pipelineManager.createDefaultGraphicsPipelines();
 
-    createTestTriangle();
+  createTestTriangle();
 
-    ready = true;
-    ready.notify_all();
+  ready = true;
+  ready.notify_all();
 }
 
 void VulkanManager::destroy() {
@@ -90,7 +89,7 @@ void VulkanManager::updateFrameUBO(double deltaTime) {
     double elapsedTime = std::chrono::duration<double>(std::chrono::steady_clock::now() - context.startTime).count();
     (void)elapsedTime;
 
-    Camera camera = sharedCamera.get();
+    Camera camera = activeScene.load()->camera();
 
     FrameUBO frameUBO = {};
     frameUBO.projection = glm::perspectiveRH_ZO(glm::radians(45.f), static_cast<float>(context.swapchainImageExtent.width) / context.swapchainImageExtent.height, .1f, 100.f);
@@ -99,6 +98,62 @@ void VulkanManager::updateFrameUBO(double deltaTime) {
 
     auto& pipeline = pipelineManager.getGraphicsPipeline(GraphicsPipelineType::PBR);
     memcpy(pipeline.getDescriptorBuffer("frameUBO", context.currentFrame), &frameUBO, sizeof(FrameUBO));
+}
+
+void VulkanManager::uploadModel(Model& model) {
+    model.forEachMesh([this](Mesh& mesh) {
+        uploadMesh(mesh);
+    });
+    model.uploaded = true;
+    model.uploaded.notify_all();
+}
+
+void VulkanManager::uploadMesh(Mesh& mesh) {
+    MeshGPUAsset mga{};
+    createIndexBuffer(context, mesh.indices, &mga.indices.buffer, &mga.indices.memory);
+    createVertexBuffer(context, mesh.vertices, &mga.vertex.buffer, &mga.vertex.memory);
+    meshGpuAssetMap[mesh.id] = mga;
+}
+
+void VulkanManager::drawScene(const VkCommandBuffer commandBuffer, Scene& scene, double deltaTime) {
+    updateFrameUBO(deltaTime);
+
+    GraphicsPipeline* currPipeline = nullptr;
+    MeshGPUAsset* currMGA = nullptr;
+
+    scene.forEachEntity([&](Entity& entity) {
+        if (ModelEntity* modelEntity = dynamic_cast<ModelEntity*>(&entity)) {
+            // Skip entity if not visible.
+            if (!modelEntity->visible) return;
+            Model& model = modelEntity->model;
+
+            // Upload model to GPU.
+            if (!model.uploaded) uploadModel(model);
+
+            // Render every renderable nodes.
+            model.forEachNode([&](Node& node) {
+                if (!node.visible) return;
+                if (!node.mesh) return;
+
+                GraphicsPipelineType pipelineType = GraphicsPipelineType::PBR;
+                if (!pipelineManager.hasGraphicsPipeline(pipelineType)) return;
+                GraphicsPipeline& graphicsPipeline = pipelineManager.getGraphicsPipeline(pipelineType);
+
+                graphicsPipeline.bind(commandBuffer, &currPipeline);
+                MeshGPUAsset& mga = meshGpuAssetMap.at(node.mesh->id);
+                mga.bind(commandBuffer, &currMGA);
+
+                PushConstant0 pushConstant0{};
+                pushConstant0.model = modelEntity->transform();
+                pushConstant0.node = node.worldTransform;
+                vkCmdPushConstants(commandBuffer, graphicsPipeline.getPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(PushConstant0), &pushConstant0);
+
+                for (auto& p : node.mesh->primitives) {
+                    vkCmdDrawIndexed(commandBuffer, p.indexCount, 1, p.startIndex, 0, 0);
+                }
+            });
+        }
+    });
 }
 
 void VulkanManager::recordCommandBuffer(const VkCommandBuffer commandBuffer, uint32_t imageIndex, double deltaTime) {
@@ -138,28 +193,10 @@ void VulkanManager::recordCommandBuffer(const VkCommandBuffer commandBuffer, uin
     scissor.extent = context.swapchainImageExtent;
     vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
 
-    updateFrameUBO(deltaTime);
-
     // draw something
-    void* currPipeline = nullptr;
 
-    for (int i = 0; i < (int)GraphicsPipelineType::PIPELINE_TYPE_MAX; i++) {
-        GraphicsPipelineType type = (GraphicsPipelineType)i;
-
-        if (!pipelineManager.hasGraphicsPipeline(type)) continue;
-        auto& graphicsPipeline = pipelineManager.getGraphicsPipeline(type);
-
-        graphicsPipeline.bind(commandBuffer, &currPipeline);
-
-        VkDeviceSize offsets[] = {0};
-
-        PushConstant0 pushConstant0{};
-        vkCmdPushConstants(commandBuffer, graphicsPipeline.getPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(PushConstant0), &pushConstant0);
-
-        vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertexBuffer, offsets);
-        vkCmdBindIndexBuffer(commandBuffer, indexBuffer, 0, VK_INDEX_TYPE_UINT32);
-        vkCmdDrawIndexed(commandBuffer, 3, 1, 0, 0, 0);
-    }
+    Scene* scenePtr = activeScene;
+    if (scenePtr) drawScene(commandBuffer, *scenePtr, deltaTime);
 
     // draw end
 

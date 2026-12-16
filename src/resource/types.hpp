@@ -5,7 +5,7 @@
 
 struct Vertex {
     glm::vec3 position{};
-    glm::vec4 color{};
+    glm::vec4 color{0.0f, 0.0f, 0.0f, 1.0f};
     glm::vec2 texCoord{};
     glm::vec3 normal{0.0f, 1.0f, 0.0f};
     glm::vec4 tangent{1.0f, 0.0f, 0.0f, 1.0f};
@@ -32,23 +32,9 @@ struct PushConstant0 {
 struct SSBO_0 {
 };
 
-struct Camera {
-    glm::vec3 position{};
-    glm::vec3 front{0.f, 0.f, -1.f};
-    glm::vec3 rotation{};
-};
-
-class SharedCamera {
-public:
-    void set(const Camera newCamera) {
-        std::lock_guard<std::mutex> lock(mtx);
-        camera = newCamera;
-    }
-    Camera get() {
-        std::lock_guard<std::mutex> lock(mtx);
-        return camera;
-    }
-private:
-    std::mutex mtx;
-    Camera camera;
-};
+enum class MeshId : int {};
+constexpr MeshId operator++(MeshId& id, int) noexcept {
+    MeshId oldId = id;
+    id = static_cast<MeshId>(static_cast<int>(id) + 1);
+    return oldId;
+}
