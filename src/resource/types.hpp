@@ -1,11 +1,14 @@
 #pragma once
 
-#include "glm/glm.hpp"
-#include <mutex>
+#include "glm/ext/matrix_float4x4.hpp"
+#include "glm/ext/vector_float2.hpp"
+#include "glm/ext/vector_float3.hpp"
+#include "glm/ext/vector_float4.hpp"
+#include <atomic>
 
 struct Vertex {
     glm::vec3 position{};
-    glm::vec4 color{0.0f, 0.0f, 0.0f, 1.0f};
+    glm::vec4 color{1.0f, 1.0f, 1.0f, 1.0f};
     glm::vec2 texCoord{};
     glm::vec3 normal{0.0f, 1.0f, 0.0f};
     glm::vec4 tangent{1.0f, 0.0f, 0.0f, 1.0f};
@@ -38,3 +41,21 @@ constexpr MeshId operator++(MeshId& id, int) noexcept {
     id = static_cast<MeshId>(static_cast<int>(id) + 1);
     return oldId;
 }
+
+struct SpinLock {
+    std::atomic<bool> flag{false};
+    void lock() {
+        while (true) {
+            if (!flag.exchange(true, std::memory_order_acquire)) {
+                return;
+            }
+            while (flag.load(std::memory_order_relaxed));
+        }
+    }
+    bool try_lock() {
+        return !flag.load(std::memory_order_relaxed) && !flag.exchange(true, std::memory_order_acquire);
+    }
+    void unlock() {
+        flag.store(false, std::memory_order_release);
+    }
+};

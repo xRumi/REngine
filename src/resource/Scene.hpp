@@ -2,7 +2,6 @@
 #include "Entity.hpp"
 #include "core/logger.hpp"
 #include "resource/Camera.hpp"
-#include "resource/types.hpp"
 #include <memory>
 #include <string>
 #include <unordered_map>

@@ -7,6 +7,7 @@ int main() {
     Platform platform{"REngine", 0, 0, 600, 600};
     Renderer renderer{platform};
 
+    // Set FPS and start renderer.
     renderer.setTargetFPS(144);
     renderer.start();
     renderer.waitForRendererReady();
@@ -17,7 +18,7 @@ int main() {
     World world{renderer};
 
     // Load models and store them in world.
-    Model& boxModel = world.loadModelFromGLTF("assets/world/models/BoxVertexColors/BoxVertexColors.gltf");
+    Model& boxModel = world.loadModelFromGLTF("assets/world/models/BoxTextured/BoxTextured.gltf");
 
     // Create scene and add entity.
     Scene& mainScene = world.createScene("mainScene");

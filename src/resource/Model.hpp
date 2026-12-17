@@ -37,6 +37,26 @@ private:
     }
 };
 
+class AtomicTransform {
+public:
+    void write(const glm::mat4& transform) {
+        transform_lock.lock();
+        this->transform[writeIndex] = transform;
+        transform_lock.unlock();
+    }
+    glm::mat4 read() {
+        if (transform_lock.try_lock()) {
+            transform[readIndex] = transform[writeIndex];
+            transform_lock.unlock();
+        }
+        return transform[1];
+    }
+private:
+    glm::mat4 transform[2]{{1.0f}, {1.0f}};
+    const int writeIndex = 0, readIndex = 1;
+    SpinLock transform_lock;
+};
+
 class Node {
 public:
     std::string name;
@@ -54,8 +74,13 @@ public:
     glm::mat4 worldTransform{1.0f};
 
     void updateLocalTransform();
-    void refreshTransform(const glm::mat4& parentTransform);
+    void updateTransform(const glm::mat4& parentTransform);
+
+    const glm::mat4 transform() noexcept {
+        return transform_.read();
+    }
 private:
+    AtomicTransform transform_;
 };
 
 enum class ModelId : int {};
@@ -115,13 +140,20 @@ public:
     glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
     glm::vec3 scale{1.0f};
 
-    const glm::mat4 transform() const noexcept {
+    const glm::mat4 transform() noexcept {
+        return transform_.read();
+    }
+
+    void update(float dt, Scene& scene, World& world) override {
+        updateTransform();
+    }
+private:
+    AtomicTransform transform_;
+    void updateTransform() {
         glm::mat4 T = glm::translate(glm::mat4(1.0f), translation);
         glm::mat4 R = glm::mat4_cast(rotation);
         glm::mat4 S = glm::scale(glm::mat4(1.0f), scale);
 
-        return T * R * S;
+        transform_.write(T * R * S);
     }
-private:
-
 };

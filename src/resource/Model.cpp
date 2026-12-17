@@ -170,10 +170,12 @@ void Node::updateLocalTransform() {
     localTransform = T * R * S;
 }
 
-void Node::refreshTransform(const glm::mat4& parentTransform) {
+void Node::updateTransform(const glm::mat4& parentTransform) {
     worldTransform = parentTransform * localTransform;
 
+    transform_.write(worldTransform);
+
     for (Node* child : children) {
-        child->refreshTransform(worldTransform);
+        child->updateTransform(worldTransform);
     }
 }
