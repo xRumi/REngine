@@ -37,26 +37,6 @@ private:
     }
 };
 
-class AtomicTransform {
-public:
-    void write(const glm::mat4& transform) {
-        transform_lock.lock();
-        this->transform[writeIndex] = transform;
-        transform_lock.unlock();
-    }
-    glm::mat4 read() {
-        if (transform_lock.try_lock()) {
-            transform[readIndex] = transform[writeIndex];
-            transform_lock.unlock();
-        }
-        return transform[1];
-    }
-private:
-    glm::mat4 transform[2]{{1.0f}, {1.0f}};
-    const int writeIndex = 0, readIndex = 1;
-    SpinLock transform_lock;
-};
-
 class Node {
 public:
     std::string name;
@@ -80,7 +60,7 @@ public:
         return transform_.read();
     }
 private:
-    AtomicTransform transform_;
+    AtomicBufferedType<glm::mat4> transform_;
 };
 
 enum class ModelId : int {};
@@ -148,7 +128,7 @@ public:
         updateTransform();
     }
 private:
-    AtomicTransform transform_;
+    AtomicBufferedType<glm::mat4> transform_;
     void updateTransform() {
         glm::mat4 T = glm::translate(glm::mat4(1.0f), translation);
         glm::mat4 R = glm::mat4_cast(rotation);

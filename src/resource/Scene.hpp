@@ -2,6 +2,7 @@
 #include "Entity.hpp"
 #include "core/logger.hpp"
 #include "resource/Camera.hpp"
+#include "resource/types.hpp"
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -16,6 +17,10 @@ constexpr SceneId operator++(SceneId& id, int) noexcept {
     id = static_cast<SceneId>(static_cast<int>(id) + 1);
     return oldId;
 }
+
+struct SceneSettings {
+    bool wireframe{false};
+};
 
 class Scene {
 public:
@@ -86,14 +91,19 @@ public:
     const SceneId id() const noexcept { return id_; }
     Camera camera() noexcept { return cameraHandler.get(); }
     void setCamera(Camera camera) noexcept { cameraHandler.set(camera); }
+    SceneSettings settings() noexcept { return settings_.read(); }
+    void setSettings(SceneSettings settings) noexcept { settings_.write(settings); }
 
     CameraHandler cameraHandler;
 private:
-    Logger logger{"Scene"};
     SceneId id_{nextId()};
     std::string title_;
+    Logger logger{"Scene"};
+
     std::unordered_map<EntityId, std::unique_ptr<Entity>> entities_;
     mutable std::shared_mutex entities_mtx;
+
+    AtomicBufferedType<SceneSettings> settings_;
 
     static SceneId nextId() {
         static SceneId id{1};

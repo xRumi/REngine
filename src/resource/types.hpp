@@ -59,3 +59,24 @@ struct SpinLock {
         flag.store(false, std::memory_order_release);
     }
 };
+
+template<typename T>
+class AtomicBufferedType {
+public:
+    void write(const T& v) {
+        t_lock.lock();
+        t[writeIndex] = v;
+        t_lock.unlock();
+    }
+    const T read() {
+        if (t_lock.try_lock()) {
+            t[readIndex] = t[writeIndex];
+            t_lock.unlock();
+        }
+        return t[1];
+    }
+private:
+    T t[2];
+    const int writeIndex = 0, readIndex = 1;
+    SpinLock t_lock;
+};
