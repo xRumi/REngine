@@ -36,13 +36,6 @@ struct PushConstant0 {
 struct SSBO_0 {
 };
 
-enum class MeshId : int {};
-constexpr MeshId operator++(MeshId& id, int) noexcept {
-    MeshId oldId = id;
-    id = static_cast<MeshId>(static_cast<int>(id) + 1);
-    return oldId;
-}
-
 struct SpinLock {
     std::atomic<bool> flag{false};
     void lock() {
@@ -117,3 +110,15 @@ public:
 private:
     bool prevPress{false};
 };
+
+template<typename T>
+T nextId() {
+    static T id{1};
+    return id++;
+}
+template<typename T>
+constexpr T operator++(T& id, int) noexcept {
+    T oldId = id;
+    id = static_cast<T>(static_cast<int>(id) + 1);
+    return oldId;
+}

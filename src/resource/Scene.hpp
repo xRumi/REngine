@@ -12,12 +12,6 @@
 class World;
 
 enum class SceneId : int {};
-constexpr SceneId operator++(SceneId& id, int) noexcept {
-    SceneId oldId = id;
-    id = static_cast<SceneId>(static_cast<int>(id) + 1);
-    return oldId;
-}
-
 struct SceneSettings {
     bool wireframe{false};
 };
@@ -96,7 +90,7 @@ public:
 
     CameraHandler cameraHandler;
 private:
-    SceneId id_{nextId()};
+    SceneId id_{nextId<SceneId>()};
     std::string title_;
     Logger logger{"Scene"};
 
@@ -104,9 +98,4 @@ private:
     mutable std::shared_mutex entities_mtx;
 
     AtomicBufferedType<SceneSettings> settings_;
-
-    static SceneId nextId() {
-        static SceneId id{1};
-        return id++;
-    }
 };

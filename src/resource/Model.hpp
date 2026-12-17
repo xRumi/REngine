@@ -24,17 +24,19 @@ struct MeshPrimitive {
     Bounds bounds;
 };
 
+enum class MeshId : int {};
 struct Mesh {
-    MeshId id{nextId()};
+    MeshId id{nextId<MeshId>()};
     std::string name;
     std::vector<MeshPrimitive> primitives;
     std::vector<uint32_t> indices;
     std::vector<Vertex> vertices;
 private:
-    static MeshId nextId() {
-        static MeshId id{1};
-        return id++;
-    }
+};
+
+enum class MaterialId : int {};
+struct Material {
+private:
 };
 
 class Node {
@@ -65,12 +67,6 @@ private:
 };
 
 enum class ModelId : int {};
-constexpr ModelId operator++(ModelId& id, int) noexcept {
-    ModelId oldId = id;
-    id = static_cast<ModelId>(static_cast<int>(id) + 1);
-    return oldId;
-}
-
 class Model {
 public:
     std::atomic<bool> uploaded{false};
@@ -93,7 +89,7 @@ public:
     const ModelId id() const noexcept { return id_; }
     const std::string& name() const noexcept { return name_; }
 private:
-    ModelId id_{nextId()};
+    ModelId id_{nextId<ModelId>()};
     std::string name_;
     std::vector<std::unique_ptr<Node>> nodes;
     std::vector<std::unique_ptr<Mesh>> meshes;
@@ -103,11 +99,6 @@ private:
     Logger logger{"Model"};
 
     void loadMeshes(fastgltf::Asset& asset);
-
-    static ModelId nextId() {
-        static ModelId id{1};
-        return id++;
-    }
 };
 
 class ModelEntity : public Entity {
