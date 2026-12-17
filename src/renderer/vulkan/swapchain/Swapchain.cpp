@@ -1,5 +1,4 @@
 #include "Swapchain.hpp"
-#include "core/logger.hpp"
 
 void Swapchain::create() {
     // Select format and presentMode from available formats and present modes.

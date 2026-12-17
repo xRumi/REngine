@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/logger.hpp"
 #include "renderer/vulkan/VulkanContext.hpp"
 
 #include <unordered_map>
@@ -26,6 +27,7 @@ public:
     void createShaderModules();
     ShaderModule& getShaderModule(const std::string& name);
 private:
+    Logger logger{"ShaderManager"};
     VulkanContext& context;
 
     const std::string path;

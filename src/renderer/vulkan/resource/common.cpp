@@ -11,7 +11,7 @@ uint32_t findMemoryType(VulkanContext& context, uint32_t typeFilter, VkMemoryPro
             return i;
         }
     }
-    logger.error("failed to find suitable memory type");
+    logger.error("Failed to find suitable memory type");
     return 0;
 }
 

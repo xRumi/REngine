@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/logger.hpp"
 #include "renderer/vulkan/VulkanContext.hpp"
 
 class MappedDescriptorBuffer {
@@ -13,6 +14,7 @@ public:
     VkDescriptorSet* getDescriptorSet(int index);
 
 private:
+    Logger logger{"MappedDescriptorBuffer"};
     VulkanContext& context;
 
     std::vector<VkDescriptorSet> descriptorSets;

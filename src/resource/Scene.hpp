@@ -37,7 +37,7 @@ public:
 
     Entity& addEntity(std::unique_ptr<Entity> entity) {
         if (!entity) {
-            logger.error("addEntity entity does not exist");
+            logger.error("entity does not exist");
         }
         std::unique_lock<std::shared_mutex> lock(entities_mtx);
 

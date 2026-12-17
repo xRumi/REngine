@@ -1,4 +1,5 @@
 #pragma once
+#include "core/logger.hpp"
 #include <string>
 
 class Scene;
@@ -32,6 +33,7 @@ public:
 private:
     EntityId id_{nextId()};
     std::string title_;
+    Logger logger{"Entity"};
 
     static EntityId nextId() {
         static EntityId id{1};

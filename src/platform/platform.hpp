@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <string>
+#include "core/logger.hpp"
 #include "glm/ext/vector_float2.hpp"
 
 #define VK_USE_PLATFORM_WAYLAND_KHR
@@ -42,4 +43,5 @@ public:
     bool isPointerLocked();
     bool isWindowFocused();
 private:
+    Logger logger{"Platform"};
 };

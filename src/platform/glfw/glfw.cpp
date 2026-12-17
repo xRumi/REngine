@@ -1,5 +1,4 @@
 #include "../platform.hpp"
-#include "core/logger.hpp"
 
 void glfw_window_size(GLFWwindow* window, int width, int height) {
     Platform* platform = static_cast<Platform*>(glfwGetWindowUserPointer(window));

@@ -1,22 +1,20 @@
 #include "GraphicsPipeline.hpp"
-#include "core/logger.hpp"
-#include "resource/types.hpp"
 
 void GraphicsPipeline::create(GraphicsPipelineDescription description) {
     createDescriptorSetLayouts(description);
     createPipelineLayout(description);
     createPipeline(description);
 
-    logger.info("GraphicsPipeline '%s' created", description.typeToString().c_str());
+    logger.info("Pipeline '%s' created", description.typeToString().c_str());
 }
 void GraphicsPipeline::addDescriptorBuffer(const std::string &name, int set, int binding, VkDescriptorType descriptorType, VkDeviceSize size, int count) {
     if (descriptorBufferMap.count(name)) {
-        logger.error("GraphicsPipeline.addDescriptorBuffer: name '%s' already exists", name.c_str());
+        logger.error("Descriptor buffer '%s' already exists", name.c_str());
     }
     auto [pair, ok] = descriptorBufferMap.try_emplace(name, context);
 
     if (!ok) {
-        logger.error("GraphicsPipeline.addDescriptorBuffer: failed to emplace");
+        logger.error("Failed to emplace descriptor buffer");
     }
 
     pair->second.create(descriptorSetLayouts[set], binding, descriptorType, size, count);

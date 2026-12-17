@@ -1,5 +1,4 @@
 #include "Model.hpp"
-#include "core/logger.hpp"
 #include "glm/gtc/quaternion.hpp"
 #include "resource/types.hpp"
 #include "fastgltf/tools.hpp"

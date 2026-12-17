@@ -1,12 +1,11 @@
 #include "PipelineManager.hpp"
-#include "core/logger.hpp"
 #include "resource/types.hpp"
 
 GraphicsPipeline &PipelineManager::createGraphicsPipeline(GraphicsPipelineDescription &description) {
     GraphicsPipelineType type = description.type;
 
     if (graphicsPipelineMap.count(type)) {
-        logger.error("GraphicsPipeline '%s' already exists", description.typeToString().c_str());
+        logger.error("Pipeline '%s' already exists", description.typeToString().c_str());
     }
 
     auto [pair, ok] = graphicsPipelineMap.try_emplace(type, context);

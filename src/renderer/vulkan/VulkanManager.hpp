@@ -29,6 +29,8 @@ public:
     void setActiveScene(Scene& scene);
 
 private:
+    Logger logger{"VulkanManager"};
+
     Platform& platform;
     VulkanContext context;
 

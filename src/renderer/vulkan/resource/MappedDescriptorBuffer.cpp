@@ -1,5 +1,4 @@
 #include "MappedDescriptorBuffer.hpp"
-#include "core/logger.hpp"
 
 void MappedDescriptorBuffer::create(VkDescriptorSetLayout layout, uint64_t binding, VkDescriptorType descriptorType, VkDeviceSize size, int count) {
     descriptorSets.resize(count);

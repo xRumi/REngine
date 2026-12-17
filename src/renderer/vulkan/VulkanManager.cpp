@@ -1,7 +1,6 @@
 #include "VulkanManager.hpp"
 #include <cstring>
 #include <thread>
-#include "core/logger.hpp"
 #include "glm/ext/matrix_clip_space.hpp"
 #include "glm/ext/matrix_transform.hpp"
 #include "resource/Model.hpp"

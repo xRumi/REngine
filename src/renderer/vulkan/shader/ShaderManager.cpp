@@ -5,14 +5,11 @@
 
 ShaderManager::ShaderManager(VulkanContext& context, const std::string& path) : context(context), path(path) {
     if (!std::filesystem::exists(path) || !std::filesystem::is_directory(path)) {
-        logger.error("ShaderManager path must be a folder");
+        logger.error("Shader path must be a folder");
     }
 }
 
 void ShaderManager::createShaderModules() {
-    if (!context.device) {
-        logger.error("createShaderModules: device is not initialized");
-    }
     for (const auto& entry : std::filesystem::directory_iterator(path)) {
         if (!entry.is_regular_file() || entry.path().extension() != ".spv") continue;
 
@@ -32,7 +29,7 @@ void ShaderManager::createShaderModules() {
 
 ShaderModule& ShaderManager::getShaderModule(const std::string& name) {
     if (!shaderModules.count(name)) {
-        logger.error("ShaderModule '%s' not found", name.c_str());
+        logger.error("Shader module '%s' not found", name.c_str());
     }
     return shaderModules.at(name);
 }
