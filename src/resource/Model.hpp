@@ -74,7 +74,7 @@ class Model {
 public:
     std::atomic<bool> uploaded{false};
 
-    void loadFromGLTF(fastgltf::Parser& parser, const std::filesystem::path path);
+    void loadFromGLTF(fastgltf::Parser& parser, const std::string& path);
 
     template<typename Func>
     void forEachMesh(Func&& fn) {

@@ -46,11 +46,11 @@ public:
         }
     }
 
-    Model& loadModelFromGLTF(const std::filesystem::path& path) {
+    Model& loadModelFromGLTF(const std::string& path) {
         std::unique_ptr<Model> model = std::make_unique<Model>();
         Model& ref = *model;
 
-        model->loadFromGLTF(parser, path);
+        model->loadFromGLTF(parser, std::filesystem::path(path));
         models_[model->id()] = std::move(model);
         return ref;
     }

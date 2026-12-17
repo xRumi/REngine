@@ -13,7 +13,7 @@ void ShaderManager::createShaderModules() {
     for (const auto& entry : std::filesystem::directory_iterator(path)) {
         if (!entry.is_regular_file() || entry.path().extension() != ".spv") continue;
 
-        std::vector<char> shaderCode = readFile(entry.path());
+        std::vector<char> shaderCode = readFile(entry.path().string());
 
         VkShaderModule module = {};
         VkShaderModuleCreateInfo createInfo = {};
@@ -23,7 +23,7 @@ void ShaderManager::createShaderModules() {
         if (vkCreateShaderModule(context.device, &createInfo, NULL, &module) != VK_SUCCESS) {
             logger.error("Failed to create shader module");
         }
-        shaderModules.try_emplace(entry.path().filename(), context.device, module);
+        shaderModules.try_emplace(entry.path().filename().string(), context.device, module);
     }
 }
 
