@@ -1,6 +1,27 @@
 #include "resource/types.hpp"
 #include "GraphicsPipelineDescription.hpp"
 
+GraphicsPipelineDescription::GraphicsPipelineDescription(VulkanContext& context, ShaderManager& shaderManager, const std::string& type)
+: context(context), shaderManager(shaderManager), type(type) {
+    viewport.x = 0.0f;
+    viewport.y = 0.0f;
+    viewport.width = (float)context.platform.width;
+    viewport.height = (float)context.platform.height;
+    viewport.minDepth = 0.0f;
+    viewport.maxDepth = 1.0f;
+
+    scissor.offset.x = 0;
+    scissor.offset.y = 0;
+    scissor.extent = (VkExtent2D){.width = static_cast<uint32_t>(context.platform.width), .height = static_cast<uint32_t>(context.platform.height)};
+
+    cullMode = VK_CULL_MODE_BACK_BIT;
+    frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
+    topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+    polygonMode = VK_POLYGON_MODE_FILL;
+    depthTestEnable = VK_TRUE;
+    blendEnable = VK_FALSE;
+    rasterizationSamples = context.msaaSamples;
+}
 
 ShaderModule& GraphicsPipelineDescription::getVertShader() {
     return shaderManager.getShaderModule(vertShaderName);
@@ -72,15 +93,4 @@ void GraphicsPipelineDescription::addDescriptorSetLayoutBinding(int set, int des
     layoutBinding.stageFlags = stageFlags;
 
     layoutBindings.push_back(layoutBinding);
-}
-
-std::string GraphicsPipelineDescription::typeToString() {
-    switch (type) {
-        case GraphicsPipelineType::PBR:         return "PBR";
-        case GraphicsPipelineType::Wireframe:   return "WIREFRAME";
-        case GraphicsPipelineType::Unlit:       return "UNLIT";
-        case GraphicsPipelineType::UI:          return "UI";
-        case GraphicsPipelineType::PIPELINE_TYPE_MAX:
-        default: return "UNKNOWN";
-    }
 }

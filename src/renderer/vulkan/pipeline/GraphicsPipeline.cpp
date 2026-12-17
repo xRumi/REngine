@@ -5,7 +5,7 @@ void GraphicsPipeline::create(GraphicsPipelineDescription description) {
     createPipelineLayout(description);
     createPipeline(description);
 
-    logger.info("Pipeline '%s' created", description.typeToString().c_str());
+    logger.info("Pipeline '%s' created", description.type.c_str());
 }
 void GraphicsPipeline::addDescriptorBuffer(const std::string &name, int set, int binding, VkDescriptorType descriptorType, VkDeviceSize size, int count) {
     if (descriptorBufferMap.count(name)) {

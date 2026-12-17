@@ -5,16 +5,15 @@
 #include <fastgltf/glm_element_traits.hpp>
 
 void Model::loadFromGLTF(fastgltf::Parser& parser, const std::filesystem::path& path) {
-    logger.info("Load from '%s'", path.c_str());
-
     auto data = fastgltf::GltfDataBuffer::FromPath(path);
+
     if (data.has_error()) {
-        logger.error("Error reading");
+        logger.error("Error reading '%s'", path.c_str());
     }
 
     auto asset = parser.loadGltf(data.get(), path.parent_path(), fastgltf::Options::LoadExternalBuffers | fastgltf::Options::LoadExternalImages | fastgltf::Options::DecomposeNodeMatrices);
     if (asset.has_error()) {
-        logger.error("Error parsing");
+        logger.error("Error parsing '%s", path.c_str());
     }
 
     if (asset->scenes.size() != 1) {
@@ -54,6 +53,8 @@ void Model::loadFromGLTF(fastgltf::Parser& parser, const std::filesystem::path& 
             node->children.push_back(nodes[gltfNode.children[j]].get());
         }
     }
+
+    logger.info("'%s' loaded", path.c_str());
 }
 
 std::string listAttributes(std::vector<fastgltf::Attribute> attributes) {
@@ -79,7 +80,7 @@ void Model::loadMeshes(fastgltf::Asset& asset) {
         std::vector<Vertex> vertices;
 
         for (const auto& p : gltfMesh.primitives) {
-            logger.info("Found %d attributes: %s", p.attributes.size(), listAttributes(p.attributes).c_str());
+            logger.debug("Found %d attributes: %s", p.attributes.size(), listAttributes(p.attributes).c_str());
 
             auto posIt = p.findAttribute("POSITION");
             if (posIt == p.attributes.end()) continue;
@@ -98,7 +99,7 @@ void Model::loadMeshes(fastgltf::Asset& asset) {
                     indices.push_back(initialVertexOffset + idx);
                 });
             } else {
-                logger.info("Does not have indices, generating..");
+                logger.warn("Does not have indices, generating..");
                 mp.indexCount = posAccessor.count;
                 indices.reserve(indices.size() + mp.indexCount);
 

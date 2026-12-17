@@ -54,6 +54,7 @@ void VulkanManager::prepare() {
     shaderManager.createShaderModules();
     pipelineManager.createDefaultGraphicsPipelines();
 
+    createTextureSampler(context, &context.textureSampler);
     createTestTriangle();
 
     ready = true;
@@ -133,10 +134,10 @@ void VulkanManager::drawScene(const VkCommandBuffer commandBuffer, Scene& scene,
                 if (!node.visible) return;
                 if (!node.mesh) return;
 
-                GraphicsPipelineType pipelineType = GraphicsPipelineType::PBR;
+                std::string pipelineType = "PBR";
 
                 if (activeScene.load()->settings().wireframe) {
-                    pipelineType = GraphicsPipelineType::Wireframe;
+                    pipelineType = "Wireframe";
                 }
 
                 if (!pipelineManager.hasGraphicsPipeline(pipelineType)) return;
@@ -641,17 +642,17 @@ void VulkanManager::createSyncObjects() {
 void VulkanManager::createDescriptorPool() {
     VkDescriptorPoolSize poolSizes[3];
     poolSizes[0].type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-    poolSizes[0].descriptorCount = MAX_FRAMES_IN_FLIGHT * static_cast<int>(GraphicsPipelineType::PIPELINE_TYPE_MAX);
+    poolSizes[0].descriptorCount = 256;
     poolSizes[1].type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-    poolSizes[1].descriptorCount = 100;
+    poolSizes[1].descriptorCount = 1024;
     poolSizes[2].type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-    poolSizes[2].descriptorCount = (4) * MAX_FRAMES_IN_FLIGHT * static_cast<int>(GraphicsPipelineType::PIPELINE_TYPE_MAX);
+    poolSizes[2].descriptorCount = 256;
 
     VkDescriptorPoolCreateInfo descriptorPoolCreateInfo = {};
     descriptorPoolCreateInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
     descriptorPoolCreateInfo.poolSizeCount = sizeof(poolSizes) / sizeof(poolSizes[0]);
     descriptorPoolCreateInfo.pPoolSizes = poolSizes;
-    descriptorPoolCreateInfo.maxSets = 1000;
+    descriptorPoolCreateInfo.maxSets = 1024;
     if (vkCreateDescriptorPool(context.device, &descriptorPoolCreateInfo, NULL, &context.descriptorPool) != VK_SUCCESS) {
         logger.error("Failed to create descriptor pool");
     }

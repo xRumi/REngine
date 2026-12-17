@@ -3,31 +3,20 @@
 #include "renderer/vulkan/VulkanContext.hpp"
 #include "renderer/vulkan/shader/ShaderManager.hpp"
 
-enum class GraphicsPipelineType {
-    PBR,
-    Wireframe,
-    Unlit,
-    UI,
-    PIPELINE_TYPE_MAX
-};
-
 class GraphicsPipelineDescription {
 public:
-    GraphicsPipelineDescription(VulkanContext& context, ShaderManager& shaderManager, GraphicsPipelineType type) :
-        context(context), shaderManager(shaderManager), type(type) {};
+    GraphicsPipelineDescription(VulkanContext& context, ShaderManager& shaderManager, const std::string& type);
     ~GraphicsPipelineDescription() = default;
 
     ShaderModule& getVertShader();
     ShaderModule& getFragShader();
-
-    std::string typeToString();
 
     struct PushConstantDescription {
         VkDeviceSize size;
         VkShaderStageFlags flags;
     };
 
-    GraphicsPipelineType type;
+    std::string type;
 
     std::string vertShaderName, fragShaderName;
     VkViewport viewport;

@@ -42,6 +42,7 @@ public:
     std::string name;
     Node* parent;
     std::vector<Node*> children;
+
     Mesh* mesh{};
 
     bool visible;

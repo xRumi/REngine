@@ -14,8 +14,10 @@ public:
     void createDefaultGraphicsPipelines();
     GraphicsPipeline& createGraphicsPipeline(GraphicsPipelineDescription& description);
 
-    bool hasGraphicsPipeline(GraphicsPipelineType type);
-    GraphicsPipeline& getGraphicsPipeline(GraphicsPipelineType type);
+    bool hasGraphicsPipeline(const std::string& type);
+    GraphicsPipeline& getGraphicsPipeline(const std::string& type);
+    std::size_t getGraphicsPipelineSize() const noexcept { return graphicsPipelineMap.size(); }
+
     template<typename Func>
     void forEachGraphicsPipeline(Func&& fn) {
         for (auto& [type, pipeline] : graphicsPipelineMap) {
@@ -26,5 +28,8 @@ private:
     VulkanContext& context;
     ShaderManager& shaderManager;
 
-    std::unordered_map<GraphicsPipelineType, GraphicsPipeline> graphicsPipelineMap;
+    std::unordered_map<std::string, GraphicsPipeline> graphicsPipelineMap;
+
+    void createPBRPipeline();
+    void createWireframePipeline();
 };
