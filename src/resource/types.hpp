@@ -5,6 +5,7 @@
 #include "glm/ext/vector_float3.hpp"
 #include "glm/ext/vector_float4.hpp"
 #include <atomic>
+#include <chrono>
 
 struct Vertex {
     glm::vec3 position{};
@@ -79,4 +80,40 @@ private:
     T t[2];
     const int writeIndex = 0, readIndex = 1;
     SpinLock t_lock;
+};
+
+class PassiveDelay {
+public:
+    PassiveDelay(int ms) : startTime(std::chrono::steady_clock::now()), duration(ms) {}
+
+    bool isDone() const {
+        auto now = std::chrono::steady_clock::now();
+        return (now - startTime) >= duration;
+    }
+
+    bool isDoneIfSoReset() {
+        bool done = isDone();
+        if (done) reset();
+        return done;
+    }
+
+    void reset() {
+        startTime = std::chrono::steady_clock::now();
+    }
+private:
+    std::chrono::steady_clock::time_point startTime;
+    std::chrono::milliseconds duration;
+};
+
+class KeyPressHandler {
+public:
+    bool operator()(bool pressed) {
+        if (prevPress != pressed) {
+            prevPress = pressed;
+            return pressed;
+        }
+        return false;
+    }
+private:
+    bool prevPress{false};
 };

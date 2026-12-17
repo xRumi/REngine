@@ -16,6 +16,12 @@ public:
 
     bool hasGraphicsPipeline(GraphicsPipelineType type);
     GraphicsPipeline& getGraphicsPipeline(GraphicsPipelineType type);
+    template<typename Func>
+    void forEachGraphicsPipeline(Func&& fn) {
+        for (auto& [type, pipeline] : graphicsPipelineMap) {
+            fn(pipeline);
+        }
+    }
 private:
     VulkanContext& context;
     ShaderManager& shaderManager;

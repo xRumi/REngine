@@ -19,7 +19,7 @@ GraphicsPipeline &PipelineManager::createGraphicsPipeline(GraphicsPipelineDescri
 bool PipelineManager::hasGraphicsPipeline(GraphicsPipelineType type) {
   return graphicsPipelineMap.count(type) != 0;
 }
-GraphicsPipeline & PipelineManager::getGraphicsPipeline(GraphicsPipelineType type) {
+GraphicsPipeline& PipelineManager::getGraphicsPipeline(GraphicsPipelineType type) {
     return graphicsPipelineMap.at(type);
 }
 
@@ -59,8 +59,8 @@ void PipelineManager::createDefaultGraphicsPipelines() {
 
         switch (type) {
             case GraphicsPipelineType::PBR: {
-                description.vertShaderName = "default.vert.spv",
-                description.fragShaderName = "default.frag.spv",
+                description.vertShaderName = "default.vert.spv";
+                description.fragShaderName = "default.frag.spv";
 
                 description.addDescriptorSetLayoutBinding(0, 1, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT);
                 description.addDescriptorSetLayoutBinding(0, 1, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_FRAGMENT_BIT);
@@ -73,10 +73,24 @@ void PipelineManager::createDefaultGraphicsPipelines() {
 
                 pipeline.addDescriptorBuffer("frameUBO", 0, 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, sizeof(FrameUBO), MAX_FRAMES_IN_FLIGHT);
                 pipeline.addDescriptorBuffer("lightUBO", 0, 1, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, sizeof(LightUBO), MAX_FRAMES_IN_FLIGHT);
+                break;
             }
-            case GraphicsPipelineType::Wireframe:
-            case GraphicsPipelineType::Unlit:
-            case GraphicsPipelineType::UI:
+            case GraphicsPipelineType::Wireframe: {
+                description.vertShaderName = "wireframe.vert.spv";
+                description.fragShaderName = "wireframe.frag.spv";
+
+                description.cullMode = VK_CULL_MODE_NONE;
+                description.polygonMode = VK_POLYGON_MODE_LINE;
+
+                description.addDescriptorSetLayoutBinding(0, 1, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT);
+
+                auto& pipeline = createGraphicsPipeline(description);
+
+                pipeline.addDescriptorBuffer("frameUBO", 0, 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, sizeof(FrameUBO), MAX_FRAMES_IN_FLIGHT);
+                break;
+            }
+            case GraphicsPipelineType::Unlit: break;
+            case GraphicsPipelineType::UI: break;
             case GraphicsPipelineType::PIPELINE_TYPE_MAX: continue;
             default: logger.warn("Unknown default graphics pipeline");
         }

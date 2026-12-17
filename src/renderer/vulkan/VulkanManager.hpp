@@ -56,7 +56,7 @@ private:
     void destroy();
 
     void recordCommandBuffer(const VkCommandBuffer commandBuffer, uint32_t imageIndex, double deltaTime);
-    void updateFrameUBO(double deltaTime);
+    void updateFrameUBO(double deltaTime, GraphicsPipeline& pipeline);
     void drawScene(const VkCommandBuffer commandBuffer, Scene& scene, double deltaTime);
 
     void createInstanceAndSurface();

@@ -29,6 +29,9 @@ int main() {
     // Set active scene.
     world.setActiveScene(mainScene.id());
 
+    // KeyPressHandler for keypress
+    KeyPressHandler xKey;
+
     // Main loop.
     float targetFrameTime = 1.0 / 60;
     auto lastFrameTime = std::chrono::steady_clock::now();
@@ -39,6 +42,11 @@ int main() {
         // Handle input.
         platform.pullEvent();
         if (platform.isKeyDown(GLFW_KEY_ESCAPE)) platform.windowClosed = true;
+        if (xKey(platform.isKeyDown(GLFW_KEY_X))) {
+            SceneSettings settings = mainScene.settings();
+            settings.wireframe ^= true;
+            mainScene.setSettings(settings);
+        }
         mainScene.cameraHandler.updateFromPlatformInput(platform, dt);
 
         // Rotate box.

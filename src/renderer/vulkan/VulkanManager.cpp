@@ -39,26 +39,26 @@ void VulkanManager::createTestTriangle() {
 }
 
 void VulkanManager::prepare() {
-  createInstanceAndSurface();
-  pickPhysicalDevice();
-  createLogicalDevice();
-  createSwapchain();
-  createRenderPass();
-  createCommandPool();
-  createCommandBuffers();
-  createColorResources();
-  createDepthResources();
-  createFramebuffers();
-  createSyncObjects();
-  createDescriptorPool();
+    createInstanceAndSurface();
+    pickPhysicalDevice();
+    createLogicalDevice();
+    createSwapchain();
+    createRenderPass();
+    createCommandPool();
+    createCommandBuffers();
+    createColorResources();
+    createDepthResources();
+    createFramebuffers();
+    createSyncObjects();
+    createDescriptorPool();
 
-  shaderManager.createShaderModules();
-  pipelineManager.createDefaultGraphicsPipelines();
+    shaderManager.createShaderModules();
+    pipelineManager.createDefaultGraphicsPipelines();
 
-  createTestTriangle();
+    createTestTriangle();
 
-  ready = true;
-  ready.notify_all();
+    ready = true;
+    ready.notify_all();
 }
 
 void VulkanManager::destroy() {
@@ -85,7 +85,7 @@ void VulkanManager::mainLoop() {
     logger.info("Window closed");
 }
 
-void VulkanManager::updateFrameUBO(double deltaTime) {
+void VulkanManager::updateFrameUBO(double deltaTime, GraphicsPipeline& pipeline) {
     double elapsedTime = std::chrono::duration<double>(std::chrono::steady_clock::now() - context.startTime).count();
     (void)elapsedTime;
 
@@ -96,8 +96,9 @@ void VulkanManager::updateFrameUBO(double deltaTime) {
     frameUBO.view = glm::lookAtRH(camera.position, camera.position + camera.front, glm::vec3(0.f, 1.f, 0.f));
     frameUBO.cameraPos = glm::vec4(camera.position, 0);
 
-    auto& pipeline = pipelineManager.getGraphicsPipeline(GraphicsPipelineType::PBR);
-    memcpy(pipeline.getDescriptorBuffer("frameUBO", context.currentFrame), &frameUBO, sizeof(FrameUBO));
+    if (void* framePtr = pipeline.getDescriptorBuffer("frameUBO", context.currentFrame)) {
+        memcpy(framePtr, &frameUBO, sizeof(FrameUBO));
+    }
 }
 
 void VulkanManager::uploadModel(Model& model) {
@@ -116,8 +117,6 @@ void VulkanManager::uploadMesh(Mesh& mesh) {
 }
 
 void VulkanManager::drawScene(const VkCommandBuffer commandBuffer, Scene& scene, double deltaTime) {
-    updateFrameUBO(deltaTime);
-
     GraphicsPipeline* currPipeline = nullptr;
     MeshGPUAsset* currMGA = nullptr;
 
@@ -136,8 +135,15 @@ void VulkanManager::drawScene(const VkCommandBuffer commandBuffer, Scene& scene,
                 if (!node.mesh) return;
 
                 GraphicsPipelineType pipelineType = GraphicsPipelineType::PBR;
+
+                if (activeScene.load()->settings().wireframe) {
+                    pipelineType = GraphicsPipelineType::Wireframe;
+                }
+
                 if (!pipelineManager.hasGraphicsPipeline(pipelineType)) return;
                 GraphicsPipeline& graphicsPipeline = pipelineManager.getGraphicsPipeline(pipelineType);
+
+                updateFrameUBO(deltaTime, graphicsPipeline);
 
                 graphicsPipeline.bind(commandBuffer, &currPipeline);
                 MeshGPUAsset& mga = meshGpuAssetMap.at(node.mesh->id);

@@ -25,7 +25,7 @@ void GraphicsPipeline::addDescriptorBuffer(const std::string &name, int set, int
 }
 void* GraphicsPipeline::getDescriptorBuffer(const std::string &name, int index) {
     if (!descriptorBufferMap.count(name)) {
-        logger.error("GraphicsPipeline.getDescriptorBuffer: name '%s' does not exists", name.c_str());
+        return nullptr;
     }
     return descriptorBufferMap.at(name).get(index);
 }
