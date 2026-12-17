@@ -4,7 +4,7 @@
 #include "fastgltf/tools.hpp"
 #include <fastgltf/glm_element_traits.hpp>
 
-void Model::loadFromGLTF(fastgltf::Parser& parser, const std::filesystem::path path) {
+void Model::loadFromGLTF(fastgltf::Parser& parser, const std::filesystem::path& path) {
     logger.info("Load from '%s'", path.c_str());
 
     auto data = fastgltf::GltfDataBuffer::FromPath(path);
