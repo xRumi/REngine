@@ -129,9 +129,9 @@ private:
     Logger logger{"Model(" + std::to_string(static_cast<int>(id_)) + ")"};
     std::vector<Node*> rootNodes_;
 
+    void loadDefaults();
     void loadMeshes(fastgltf::Asset& asset);
     void loadMaterials(fastgltf::Asset& asset);
-    void loadDefaultTextures();
     Texture* loadTexture(fastgltf::Asset& asset, std::size_t textureIndex);
 };
 

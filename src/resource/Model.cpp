@@ -23,6 +23,7 @@
         logger.error("Expected one scene, got %d", asset->scenes.size());
     }
 
+    loadDefaults();
     loadMaterials(asset.get());
     loadMeshes(asset.get());
 
@@ -81,7 +82,7 @@ void Model::loadMeshes(fastgltf::Asset& asset) {
             MeshPrimitive mp{};
             if (p.materialIndex.has_value()) {
                 mp.material = materials[p.materialIndex.value()].get();
-            }
+            } else mp.material = materials[0].get();
 
             logger.debug("Found %d attributes: %s", p.attributes.size(), listAttributes(p.attributes).c_str());
 
@@ -200,8 +201,6 @@ Texture* Model::loadTexture(fastgltf::Asset &asset, std::size_t textureIndex) {
 }
 
 void Model::loadMaterials(fastgltf::Asset &asset) {
-    loadDefaultTextures();
-
     for (auto& gMat : asset.materials) {
         std::unique_ptr<Material> material = std::make_unique<Material>();
 
@@ -220,15 +219,25 @@ Model::~Model() {
     }
 }
 
-void Model::loadDefaultTextures() {
+void Model::loadDefaults() {
+    // Make default texture.
     std::unique_ptr<Texture> texture_0 = std::make_unique<Texture>();
     std::unique_ptr<Texture> texture_255 = std::make_unique<Texture>();
 
     texture_0->data = std::malloc(sizeof(uint32_t));
     texture_255->data = std::malloc(sizeof(uint32_t));
+    std::memset(texture_0->data, 0, sizeof(uint32_t));
+    std::memset(texture_255->data, 255, sizeof(uint32_t));
 
     textures.push_back(std::move(texture_0));
     textures.push_back(std::move(texture_255));
+
+    // Make default material.
+    std::unique_ptr<Material> material = std::make_unique<Material>();
+
+    material->baseColor = textures[1].get();
+
+    materials.push_back(std::move(material));
 }
 
 void Node::updateLocalTransform() {

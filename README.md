@@ -1,12 +1,10 @@
 # REngine
 
 # Prerequisites
-## Linux
-1. gcc, cmake, make, libxkbcommon
-2. Vulkan
-## Windows
 1. gcc, cmake, make
-2. Vulkan
+2. vulkan sdk
+
+> To use provided assets, extract `assets/world.zip` first.
 
 # Building & Running
 ```
