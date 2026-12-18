@@ -28,5 +28,5 @@ public:
 private:
     EntityId id_{nextId<EntityId>()};
     std::string title_;
-    Logger logger{"Entity"};
+    Logger logger{"Entity(" + std::to_string(static_cast<int>(id_)) + ")"};
 };

@@ -18,8 +18,9 @@ struct AllocatedImage {
     VkImage image = VK_NULL_HANDLE;
     VkDeviceMemory memory = VK_NULL_HANDLE;
     VkImageView imageView = VK_NULL_HANDLE;
-    VkExtent3D extent{};
     VkFormat format = VK_FORMAT_UNDEFINED;
+    VkExtent3D extent{};
+    uint32_t mipLevels;
 };
 
 struct SwapchainSupportDetails {

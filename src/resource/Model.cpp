@@ -4,7 +4,10 @@
 #include "fastgltf/tools.hpp"
 #include <fastgltf/glm_element_traits.hpp>
 
-void Model::loadFromGLTF(fastgltf::Parser& parser, const std::filesystem::path& path) {
+#define STB_IMAGE_IMPLEMENTATION
+#include "stb_image.h"
+
+    void Model::loadFromGLTF(fastgltf::Parser &parser, const std::filesystem::path &path) {
     auto data = fastgltf::GltfDataBuffer::FromPath(path);
 
     if (data.has_error()) {
@@ -20,6 +23,7 @@ void Model::loadFromGLTF(fastgltf::Parser& parser, const std::filesystem::path& 
         logger.error("Expected one scene, got %d", asset->scenes.size());
     }
 
+    loadMaterials(asset.get());
     loadMeshes(asset.get());
 
     for (auto& gltfNode : asset->nodes) {
@@ -65,21 +69,20 @@ std::string listAttributes(std::vector<fastgltf::Attribute> attributes) {
     return str;
 }
 
-MeshId getNextMeshId() {
-    static MeshId id{1};
-    return id++;
-}
-
 void Model::loadMeshes(fastgltf::Asset& asset) {
     for (auto gltfMesh : asset.meshes) {
-        Mesh mesh{};
-        mesh.id = getNextMeshId();
-        mesh.name = gltfMesh.name;
+        auto mesh = std::make_unique<Mesh>();
+        mesh->name = gltfMesh.name;
 
         std::vector<uint32_t> indices;
         std::vector<Vertex> vertices;
 
         for (const auto& p : gltfMesh.primitives) {
+            MeshPrimitive mp{};
+            if (p.materialIndex.has_value()) {
+                mp.material = materials[p.materialIndex.value()].get();
+            }
+
             logger.debug("Found %d attributes: %s", p.attributes.size(), listAttributes(p.attributes).c_str());
 
             auto posIt = p.findAttribute("POSITION");
@@ -88,7 +91,6 @@ void Model::loadMeshes(fastgltf::Asset& asset) {
 
             // Indices
             uint32_t initialVertexOffset = vertices.size();
-            MeshPrimitive mp{};
             mp.startIndex = indices.size();
             if (p.indicesAccessor.has_value()) {
                 auto& indexAccessor = asset.accessors[p.indicesAccessor.value()];
@@ -107,7 +109,7 @@ void Model::loadMeshes(fastgltf::Asset& asset) {
                     indices.push_back(initialVertexOffset + idx);
                 }
             }
-            mesh.primitives.push_back(mp);
+            mesh->primitives.push_back(mp);
 
             // Position
             vertices.resize(initialVertexOffset + posAccessor.count);
@@ -155,11 +157,78 @@ void Model::loadMeshes(fastgltf::Asset& asset) {
             // TODO: Joints & Weights
         }
 
-        mesh.indices = std::move(indices);
-        mesh.vertices = std::move(vertices);
+        mesh->indices = std::move(indices);
+        mesh->vertices = std::move(vertices);
 
-        meshes.push_back(std::make_unique<Mesh>(std::move(mesh)));
+        meshes.push_back(std::move(mesh));
     }
+}
+
+void loadTextureFromMemory(Texture& texture, const fastgltf::sources::Array& array) {
+    (void)stbi__mul2shorts_valid;
+    (void)stbi__addints_valid;
+    int width = 0, height = 0, channel = 0;
+    stbi_uc* pixels = stbi_load_from_memory(reinterpret_cast<const stbi_uc*>(array.bytes.data()), array.bytes.size(), &width, &height, &channel, STBI_rgb_alpha);
+    if (!pixels) {
+        logger.warn("Failed to load image, skipping");
+        return;
+    }
+    texture.height = height;
+    texture.width = width;
+    texture.data = pixels;
+}
+
+Texture* Model::loadTexture(fastgltf::Asset &asset, std::size_t textureIndex) {
+    auto& gTex = asset.textures.at(textureIndex);
+    if (!gTex.imageIndex.has_value()) {
+        logger.error("Texture without image");
+    }
+
+    Texture* ret{};
+
+    std::visit(fastgltf::visitor{
+        [](const auto&) {},
+        [&](const fastgltf::sources::Array& array) {
+            std::unique_ptr<Texture> texture = std::make_unique<Texture>();
+            ret = texture.get();
+            loadTextureFromMemory(*texture, array);
+            textures.push_back(std::move(texture));
+        },
+    }, asset.images[gTex.imageIndex.value()].data);
+
+    return ret;
+}
+
+void Model::loadMaterials(fastgltf::Asset &asset) {
+    loadDefaultTextures();
+
+    for (auto& gMat : asset.materials) {
+        std::unique_ptr<Material> material = std::make_unique<Material>();
+
+        if (gMat.pbrData.baseColorTexture.has_value()) {
+            material->baseColor = loadTexture(asset, gMat.pbrData.baseColorTexture.value().textureIndex);
+        } else material->baseColor = textures[1].get();
+
+        materials.push_back(std::move(material));
+    }
+}
+
+Model::~Model() {
+    if (textures.size() > 1) {
+        std::free(textures[0]->data);
+        std::free(textures[1]->data);
+    }
+}
+
+void Model::loadDefaultTextures() {
+    std::unique_ptr<Texture> texture_0 = std::make_unique<Texture>();
+    std::unique_ptr<Texture> texture_255 = std::make_unique<Texture>();
+
+    texture_0->data = std::malloc(sizeof(uint32_t));
+    texture_255->data = std::malloc(sizeof(uint32_t));
+
+    textures.push_back(std::move(texture_0));
+    textures.push_back(std::move(texture_255));
 }
 
 void Node::updateLocalTransform() {

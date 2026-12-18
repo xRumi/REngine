@@ -83,6 +83,8 @@ public:
         debug("%.2f, %.2f, %.2f", v.x, v.y, v.z);
     }
 
+    void setPrefix(const std::string& val) { prefix = val; }
+
 private:
     std::string prefix;
 

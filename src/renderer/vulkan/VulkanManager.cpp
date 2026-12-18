@@ -105,15 +105,34 @@ void VulkanManager::uploadModel(Model& model) {
     model.forEachMesh([this](Mesh& mesh) {
         uploadMesh(mesh);
     });
+
+    model.forEachTexture([this](Texture& texture) {
+        uploadTexture(texture);
+    });
+    model.forEachMaterial([this](Material& material) {
+        uploadMaterial(material);
+    });
+
     model.uploaded = true;
     model.uploaded.notify_all();
 }
 
 void VulkanManager::uploadMesh(Mesh& mesh) {
-    MeshGPUAsset mga{};
-    createIndexBuffer(context, mesh.indices, &mga.indices.buffer, &mga.indices.memory);
-    createVertexBuffer(context, mesh.vertices, &mga.vertex.buffer, &mga.vertex.memory);
+    MeshGPUAsset mga;
+    mga.upload(context, mesh.vertices, mesh.indices);
     meshGpuAssetMap[mesh.id] = mga;
+}
+
+void VulkanManager::uploadTexture(Texture &texture) {
+    TextureGPUAsset tga;
+    tga.upload(context, texture);
+    textureGpuAssetMap[texture.id] = tga;
+}
+void VulkanManager::uploadMaterial(Material &material) {
+    MaterialGPUAsset mga;
+    GraphicsPipeline& pipeline = pipelineManager.getGraphicsPipeline(material.pipelineType);
+    mga.upload(context, material, pipeline, textureGpuAssetMap);
+    materialGpuAssetMap[material.id] = mga;
 }
 
 void VulkanManager::drawScene(const VkCommandBuffer commandBuffer, Scene& scene, double deltaTime) {
@@ -154,7 +173,12 @@ void VulkanManager::drawScene(const VkCommandBuffer commandBuffer, Scene& scene,
                 pushConstant0.node = node.worldTransform;
                 vkCmdPushConstants(commandBuffer, graphicsPipeline.getPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(PushConstant0), &pushConstant0);
 
+                MaterialGPUAsset* currMGA = nullptr;
                 for (auto& p : node.mesh->primitives) {
+                    if (p.material) {
+                        MaterialGPUAsset& mga = materialGpuAssetMap.at(p.material->id);
+                        mga.bind(commandBuffer, &currMGA);
+                    }
                     vkCmdDrawIndexed(commandBuffer, p.indexCount, 1, p.startIndex, 0, 0);
                 }
             });
@@ -678,4 +702,38 @@ void VulkanManager::recreateSwapchain() {
     createColorResources();
     createDepthResources();
     createFramebuffers();
+}
+
+void MaterialGPUAsset::upload(VulkanContext& context, Material& material, GraphicsPipeline& graphicsPipeline, const std::unordered_map<TextureId, TextureGPUAsset>& textureGpuAssetMap) {
+    _pipelineLayout = graphicsPipeline.getPipelineLayout();
+    VkDescriptorSetLayout setLayout = graphicsPipeline.getDescriptorSetLayout(1);
+
+    VkDescriptorSetAllocateInfo allocInfo = {};
+    allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+    allocInfo.descriptorPool = context.descriptorPool;
+    allocInfo.pSetLayouts = &setLayout;
+    allocInfo.descriptorSetCount = 1;
+
+    VkResult f = vkAllocateDescriptorSets(context.device, &allocInfo, &_descriptorSet);
+    if (f != VK_SUCCESS) {
+        logger.error("Failed to allocate material descriptor sets, err = %d", f);
+    }
+
+    auto& tgaBaseColor = textureGpuAssetMap.at(material.baseColor->id);
+
+    VkDescriptorImageInfo baseColorImageInfo = {};
+    baseColorImageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    baseColorImageInfo.imageView = tgaBaseColor.imageView();
+    baseColorImageInfo.sampler = context.textureSampler;
+
+    std::vector<VkWriteDescriptorSet> writeDescriptors(1);
+    writeDescriptors[0].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+    writeDescriptors[0].descriptorCount = 1;
+    writeDescriptors[0].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+    writeDescriptors[0].dstSet = _descriptorSet;
+    writeDescriptors[0].pImageInfo = &baseColorImageInfo;
+    writeDescriptors[0].dstBinding = 0;
+    writeDescriptors[0].dstArrayElement = 0;
+
+    vkUpdateDescriptorSets(context.device, writeDescriptors.size(), writeDescriptors.data(), 0, NULL);
 }

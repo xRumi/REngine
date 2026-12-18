@@ -40,7 +40,11 @@ void GraphicsPipeline::bind(VkCommandBuffer commandBuffer, GraphicsPipeline **cu
 }
 
 VkPipeline GraphicsPipeline::getPipeline() { return pipeline; }
-VkPipelineLayout GraphicsPipeline::getPipelineLayout() { return pipelineLayout; }
+VkPipelineLayout GraphicsPipeline::getPipelineLayout() { return pipelineLayout;
+}
+VkDescriptorSetLayout GraphicsPipeline::getDescriptorSetLayout(int index) {
+    return descriptorSetLayouts[index];
+}
 
 void GraphicsPipeline::createDescriptorSetLayouts(GraphicsPipelineDescription description) {
     descriptorSetLayouts.resize(description.descriptorSetLayoutBindingMap.size());

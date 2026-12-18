@@ -12,6 +12,27 @@
 #include <vector>
 #include <atomic>
 
+enum class TextureId : int {};
+struct Texture {
+    TextureId id{nextId<TextureId>()};
+    void* data{};
+    uint32_t width{1}, height{1};
+};
+enum class MaterialId : int {};
+struct Material {
+    MaterialId id{nextId<MaterialId>()};
+
+    Texture* baseColor{};
+    Texture* normal{};
+    Texture* metallicRoughness{};
+    Texture* occlusion{};
+    Texture* emissive{};
+    float metallicFactor;
+    float roughnessFactor;
+
+    std::string pipelineType{"PBR"};
+};
+
 struct Bounds {
     glm::vec3 origin;
     glm::vec3 extents;
@@ -22,6 +43,7 @@ struct MeshPrimitive {
     uint32_t startIndex;
     uint32_t indexCount;
     Bounds bounds;
+    Material* material{};
 };
 
 enum class MeshId : int {};
@@ -31,12 +53,6 @@ struct Mesh {
     std::vector<MeshPrimitive> primitives;
     std::vector<uint32_t> indices;
     std::vector<Vertex> vertices;
-private:
-};
-
-enum class MaterialId : int {};
-struct Material {
-private:
 };
 
 class Node {
@@ -69,10 +85,17 @@ private:
 enum class ModelId : int {};
 class Model {
 public:
+    ~Model();
     std::atomic<bool> uploaded{false};
 
     void loadFromGLTF(fastgltf::Parser& parser, const std::filesystem::path& path);
 
+    template<typename Func>
+    void forEachNode(Func&& fn) {
+        for (auto& node : nodes) {
+            fn(*node);
+        }
+    }
     template<typename Func>
     void forEachMesh(Func&& fn) {
         for (auto& mesh : meshes) {
@@ -80,9 +103,15 @@ public:
         }
     }
     template<typename Func>
-    void forEachNode(Func&& fn) {
-        for (auto& node : nodes) {
-            fn(*node);
+    void forEachMaterial(Func&& fn) {
+        for (auto& material : materials) {
+            fn(*material);
+        }
+    }
+    template<typename Func>
+    void forEachTexture(Func&& fn) {
+        for (auto& texture : textures) {
+            fn(*texture);
         }
     }
     const std::vector<Node*>& rootNodes() { return rootNodes_; }
@@ -91,14 +120,19 @@ public:
 private:
     ModelId id_{nextId<ModelId>()};
     std::string name_;
+
     std::vector<std::unique_ptr<Node>> nodes;
     std::vector<std::unique_ptr<Mesh>> meshes;
+    std::vector<std::unique_ptr<Material>> materials;
+    std::vector<std::unique_ptr<Texture>> textures;
+
+    Logger logger{"Model(" + std::to_string(static_cast<int>(id_)) + ")"};
     std::vector<Node*> rootNodes_;
-    // materials
-    // images
-    Logger logger{"Model"};
 
     void loadMeshes(fastgltf::Asset& asset);
+    void loadMaterials(fastgltf::Asset& asset);
+    void loadDefaultTextures();
+    Texture* loadTexture(fastgltf::Asset& asset, std::size_t textureIndex);
 };
 
 class ModelEntity : public Entity {

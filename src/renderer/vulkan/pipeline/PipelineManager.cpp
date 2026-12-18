@@ -32,8 +32,8 @@ void PipelineManager::createPBRPipeline() {
     description.createVertexInputAttributeDescriptions();
     description.createPushConstantDescriptions();
 
-    description.vertShaderName = "default.vert.spv";
-    description.fragShaderName = "default.frag.spv";
+    description.vertShaderName = "pbr.vert.spv";
+    description.fragShaderName = "pbr.frag.spv";
 
     description.addDescriptorSetLayoutBinding(0, 1, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT);
     description.addDescriptorSetLayoutBinding(0, 1, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_FRAGMENT_BIT);

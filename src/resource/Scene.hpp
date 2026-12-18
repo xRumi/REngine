@@ -11,11 +11,11 @@
 
 class World;
 
-enum class SceneId : int {};
 struct SceneSettings {
     bool wireframe{false};
 };
 
+enum class SceneId : int {};
 class Scene {
 public:
     Scene(const std::string& title) : title_(title) {}
@@ -92,7 +92,7 @@ public:
 private:
     SceneId id_{nextId<SceneId>()};
     std::string title_;
-    Logger logger{"Scene"};
+    Logger logger{"Scene(" + std::to_string(static_cast<int>(id_)) + ")"};
 
     std::unordered_map<EntityId, std::unique_ptr<Entity>> entities_;
     mutable std::shared_mutex entities_mtx;

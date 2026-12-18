@@ -16,6 +16,7 @@ public:
 
     VkPipeline getPipeline();
     VkPipelineLayout getPipelineLayout();
+    VkDescriptorSetLayout getDescriptorSetLayout(int index);
 private:
     Logger logger{"GraphicsPipeline"};
     VulkanContext& context;

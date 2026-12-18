@@ -5,17 +5,48 @@
 #include "swapchain/Swapchain.hpp"
 #include "resource/Scene.hpp"
 
-struct MeshGPUAsset {
-    AllocatedBuffer vertex;
-    AllocatedBuffer indices;
+class MeshGPUAsset {
+public:
+    void upload(VulkanContext& context, std::vector<Vertex>& vertices, std::vector<uint32_t> indices) {
+        createVertexBuffer(context, vertices, &_vertices.buffer, &_vertices.memory);
+        createIndexBuffer(context, indices, &_indices.buffer, &_indices.memory);
+    }
     void bind(VkCommandBuffer commandBuffer, MeshGPUAsset** currMGA) {
         if (*currMGA != this) {
             VkDeviceSize offsets[] = {0};
-            vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertex.buffer, offsets);
-            vkCmdBindIndexBuffer(commandBuffer, indices.buffer, 0, VK_INDEX_TYPE_UINT32);
+            vkCmdBindVertexBuffers(commandBuffer, 0, 1, &_vertices.buffer, offsets);
+            vkCmdBindIndexBuffer(commandBuffer, _indices.buffer, 0, VK_INDEX_TYPE_UINT32);
             *currMGA = this;
         }
     }
+private:
+    AllocatedBuffer _vertices;
+    AllocatedBuffer _indices;
+};
+
+class TextureGPUAsset {
+public:
+    void upload(VulkanContext& context, Texture& texture) {
+        _texture.mipLevels = std::floor(std::log2(std::max(texture.width, texture.height))) + 1;
+        createTextureImage(context, texture.data, texture.width, texture.height, _texture.mipLevels, &_texture.image, &_texture.imageView, &_texture.memory);
+    }
+    VkImageView imageView() const noexcept { return _texture.imageView; }
+private:
+    AllocatedImage _texture;
+};
+
+class MaterialGPUAsset {
+public:
+    void upload(VulkanContext& context, Material& material, GraphicsPipeline& graphicsPipeline, const std::unordered_map<TextureId, TextureGPUAsset>& textureGpuAssetMap);
+    void bind(VkCommandBuffer commandBuffer, MaterialGPUAsset** currMGA) {
+        if (*currMGA != this) {
+            vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, _pipelineLayout, 1, 1, &_descriptorSet, 0, NULL);
+            *currMGA = this;
+        }
+    }
+private:
+    VkDescriptorSet _descriptorSet;
+    VkPipelineLayout _pipelineLayout;
 };
 
 class VulkanManager {
@@ -46,10 +77,14 @@ private:
 
     // External resouces & management
     std::unordered_map<MeshId, MeshGPUAsset> meshGpuAssetMap;
+    std::unordered_map<TextureId, TextureGPUAsset> textureGpuAssetMap;
+    std::unordered_map<MaterialId, MaterialGPUAsset> materialGpuAssetMap;
     std::atomic<Scene*> activeScene{};
 
     void uploadModel(Model& model);
     void uploadMesh(Mesh& mesh);
+    void uploadTexture(Texture& texture);
+    void uploadMaterial(Material& material);
 
     // Internal functions
     void prepare();
