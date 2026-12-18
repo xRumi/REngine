@@ -175,7 +175,7 @@ void VulkanManager::drawScene(const VkCommandBuffer commandBuffer, Scene& scene,
 
                 MaterialGPUAsset* currMGA = nullptr;
                 for (auto& p : node.mesh->primitives) {
-                    if (p.material) {
+                    if (p.material && p.material->pipelineType == pipelineType) {
                         MaterialGPUAsset& mga = materialGpuAssetMap.at(p.material->id);
                         mga.bind(commandBuffer, &currMGA);
                     }
@@ -736,4 +736,30 @@ void MaterialGPUAsset::upload(VulkanContext& context, Material& material, Graphi
     writeDescriptors[0].dstArrayElement = 0;
 
     vkUpdateDescriptorSets(context.device, writeDescriptors.size(), writeDescriptors.data(), 0, NULL);
+}
+void MaterialGPUAsset::bind(VkCommandBuffer commandBuffer, MaterialGPUAsset **currMGA) {
+    if (*currMGA != this) {
+        vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, _pipelineLayout, 1, 1, &_descriptorSet, 0, NULL);
+        *currMGA = this;
+    }
+}
+
+void MeshGPUAsset::upload(VulkanContext &context, std::vector<Vertex> &vertices, std::vector<uint32_t> indices) {
+    createVertexBuffer(context, vertices, &_vertices.buffer, &_vertices.memory);
+    createIndexBuffer(context, indices, &_indices.buffer, &_indices.memory);
+}
+void MeshGPUAsset::bind(VkCommandBuffer commandBuffer, MeshGPUAsset **currMGA) {
+    if (*currMGA != this) {
+        VkDeviceSize offsets[] = {0};
+        vkCmdBindVertexBuffers(commandBuffer, 0, 1, &_vertices.buffer, offsets);
+        vkCmdBindIndexBuffer(commandBuffer, _indices.buffer, 0, VK_INDEX_TYPE_UINT32);
+        *currMGA = this;
+    }
+}
+void TextureGPUAsset::upload(VulkanContext &context, Texture &texture) {
+    _texture.mipLevels = std::floor(std::log2(std::max(texture.width, texture.height))) + 1;
+    createTextureImage(context, texture.data, texture.width, texture.height, _texture.mipLevels, &_texture.image, &_texture.imageView, &_texture.memory);
+}
+VkImageView TextureGPUAsset::imageView() const noexcept {
+    return _texture.imageView;
 }

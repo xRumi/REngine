@@ -7,18 +7,8 @@
 
 class MeshGPUAsset {
 public:
-    void upload(VulkanContext& context, std::vector<Vertex>& vertices, std::vector<uint32_t> indices) {
-        createVertexBuffer(context, vertices, &_vertices.buffer, &_vertices.memory);
-        createIndexBuffer(context, indices, &_indices.buffer, &_indices.memory);
-    }
-    void bind(VkCommandBuffer commandBuffer, MeshGPUAsset** currMGA) {
-        if (*currMGA != this) {
-            VkDeviceSize offsets[] = {0};
-            vkCmdBindVertexBuffers(commandBuffer, 0, 1, &_vertices.buffer, offsets);
-            vkCmdBindIndexBuffer(commandBuffer, _indices.buffer, 0, VK_INDEX_TYPE_UINT32);
-            *currMGA = this;
-        }
-    }
+    void upload(VulkanContext &context, std::vector<Vertex> &vertices, std::vector<uint32_t> indices);
+    void bind(VkCommandBuffer commandBuffer, MeshGPUAsset **currMGA);
 private:
     AllocatedBuffer _vertices;
     AllocatedBuffer _indices;
@@ -26,11 +16,8 @@ private:
 
 class TextureGPUAsset {
 public:
-    void upload(VulkanContext& context, Texture& texture) {
-        _texture.mipLevels = std::floor(std::log2(std::max(texture.width, texture.height))) + 1;
-        createTextureImage(context, texture.data, texture.width, texture.height, _texture.mipLevels, &_texture.image, &_texture.imageView, &_texture.memory);
-    }
-    VkImageView imageView() const noexcept { return _texture.imageView; }
+    void upload(VulkanContext &context, Texture &texture);
+    VkImageView imageView() const noexcept;
 private:
     AllocatedImage _texture;
 };
@@ -38,12 +25,7 @@ private:
 class MaterialGPUAsset {
 public:
     void upload(VulkanContext& context, Material& material, GraphicsPipeline& graphicsPipeline, const std::unordered_map<TextureId, TextureGPUAsset>& textureGpuAssetMap);
-    void bind(VkCommandBuffer commandBuffer, MaterialGPUAsset** currMGA) {
-        if (*currMGA != this) {
-            vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, _pipelineLayout, 1, 1, &_descriptorSet, 0, NULL);
-            *currMGA = this;
-        }
-    }
+    void bind(VkCommandBuffer commandBuffer, MaterialGPUAsset **currMGA);
 private:
     VkDescriptorSet _descriptorSet;
     VkPipelineLayout _pipelineLayout;
