@@ -18,7 +18,7 @@ int main() {
     World world{renderer};
 
     // Load models and store them in world.
-    Model& boxModel = world.loadModelFromGLTF("assets/world/models/BoxTextured/BoxTextured.gltf");
+    Model& boxModel = world.loadModelFromGLTF("assets/world/models/CesiumMilkTruck/CesiumMilkTruck.gltf");
 
     // Create scene and add entity.
     Scene& mainScene = world.createScene("mainScene");
@@ -51,7 +51,7 @@ int main() {
 
         // Rotate box.
         glm::quat r = glm::angleAxis(glm::radians(90.0f) * (float)dt, glm::vec3(1.0f, 1.0f, 1.0f));
-        box.rotation = glm::normalize(box.rotation * r);
+        // box.rotation = glm::normalize(box.rotation * r);
 
         // Tick.
         world.tick(dt);

@@ -170,7 +170,8 @@ void VulkanManager::drawScene(const VkCommandBuffer commandBuffer, Scene& scene,
 
                 PushConstant0 pushConstant0{};
                 pushConstant0.model = modelEntity->transform();
-                pushConstant0.node = node.worldTransform;
+                pushConstant0.node = node.transform();
+
                 vkCmdPushConstants(commandBuffer, graphicsPipeline.getPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(PushConstant0), &pushConstant0);
 
                 MaterialGPUAsset* currMGA = nullptr;

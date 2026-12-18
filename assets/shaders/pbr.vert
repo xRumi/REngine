@@ -27,7 +27,7 @@ void main() {
     vec4 rest = vec4(inPosition, 1.0);
     mat4 model = PushConstant0.model;
 
-    gl_Position = ubo.projection * ubo.view * model * rest;
+    gl_Position = ubo.projection * ubo.view * model * PushConstant0.node * rest;
 
     fragPosition = vec3(PushConstant0.model * vec4(inPosition, 1.0));
     fragColor = inColor;

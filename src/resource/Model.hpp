@@ -131,8 +131,9 @@ private:
 
     void loadDefaults();
     void loadMeshes(fastgltf::Asset& asset);
-    void loadMaterials(fastgltf::Asset& asset);
-    Texture* loadTexture(fastgltf::Asset& asset, std::size_t textureIndex);
+    void loadNodes(fastgltf::Asset& asset);
+    Material* loadMaterial(const fastgltf::Asset& asset, int materialIndex);
+    Texture* loadTexture(const fastgltf::Asset& asset, int textureIndex);
 };
 
 class ModelEntity : public Entity {
