@@ -1,6 +1,8 @@
 #pragma once
 
 #include "glm/ext/vector_float3.hpp"
+#include "glm/ext/vector_float4.hpp"
+#include "glm/ext/quaternion_float.hpp"
 #include <iomanip>
 #include <iostream>
 #include <mutex>
@@ -79,8 +81,16 @@ public:
         log(LogLevel::TEST, format, args...);
     }
 
-    void debugVec3(glm::vec3 v) {
+    void debugVec3(const glm::vec3& v) {
         debug("%.2f, %.2f, %.2f", v.x, v.y, v.z);
+    }
+
+    void debugVec4(const glm::vec4& v) {
+        debug("%.2f, %.2f, %.2f, %.2f", v.x, v.y, v.z, v.w);
+    }
+
+    void debugQuat(const glm::quat& v) {
+        debug("%.2f, %.2f, %.2f, %.2f", v.x, v.y, v.z, v.w);
     }
 
     void setPrefix(const std::string& val) { prefix = val; }

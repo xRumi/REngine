@@ -40,7 +40,6 @@ public:
     }
 
     void tick(float dt) {
-        worldTime_ += dt;
         if (activeScene_) {
             activeScene_->update(dt, *this);
         }
@@ -56,8 +55,6 @@ public:
     }
 
     Scene* activeScene() const noexcept { return activeScene_; }
-    double worldTime() const noexcept { return worldTime_; }
-
 private:
     Renderer& renderer;
 
@@ -66,5 +63,4 @@ private:
 
     fastgltf::Parser parser;
     Scene* activeScene_ = nullptr;
-    double worldTime_ = 0.0;
 };

@@ -3,6 +3,8 @@
 #include "resource/types.hpp"
 #include "fastgltf/tools.hpp"
 #include <fastgltf/glm_element_traits.hpp>
+#include <algorithm>
+#include "glm/ext/quaternion_common.hpp"
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
@@ -19,14 +21,12 @@ void Model::loadFromGLTF(fastgltf::Parser &parser, const std::filesystem::path &
         logger.error("Error parsing '%s", path.c_str());
     }
 
-    if (asset->scenes.size() != 1) {
-        logger.error("Expected one scene, got %d", asset->scenes.size());
-    }
-
     loadDefaults();
     loadMeshes(asset.get());
     loadNodes(asset.get());
+    loadAnimations(asset.get());
 
+    // Construct Node hierarchy.
     for (int i = 0; i < asset->nodes.size(); i++) {
         auto gltfNode = asset->nodes[i];
         Node* node = nodes[i].get();
@@ -38,10 +38,11 @@ void Model::loadFromGLTF(fastgltf::Parser &parser, const std::filesystem::path &
         }
     }
 
+    // Update node transform.
     for (const auto& node : nodes) {
         if (!node->parent) {
-            rootNodes_.push_back(node.get());
-            node->updateTransform(glm::mat4{1.0f});
+            rootNodes.push_back(node.get());
+            node->updateWorldTransform(glm::mat4{1.0f});
         }
     }
 
@@ -173,6 +174,77 @@ void Model::loadNodes(fastgltf::Asset &asset) {
     }
 }
 
+void markNodeAndChildrenAnimated(Node* node) {
+    if (!node) return;
+    node->animated = true;
+    for (auto& child : node->children) {
+        markNodeAndChildrenAnimated(child);
+    }
+}
+
+void Model::loadAnimations(fastgltf::Asset &asset) {
+    for (auto& gAni : asset.animations) {
+        std::unique_ptr<AnimationClip> animation = std::make_unique<AnimationClip>();
+        animation->name = gAni.name;
+
+        float maxDuration{};
+        for (int i = 0; i < gAni.channels.size(); i++) {
+            AnimationChannel channel;
+
+            auto& gChan = gAni.channels.at(i);
+            auto& gSamp = gAni.samplers.at(i);
+
+            if (gChan.nodeIndex.has_value()) {
+                channel.targetNode = nodes[gChan.nodeIndex.value()].get();
+            }
+            switch (gChan.path) {
+                case fastgltf::AnimationPath::Translation: channel.path = AnimationChannel::Path::Translation; break;
+                case fastgltf::AnimationPath::Rotation: channel.path = AnimationChannel::Path::Rotation; break;
+                case fastgltf::AnimationPath::Scale: channel.path = AnimationChannel::Path::Scale; break;
+                case fastgltf::AnimationPath::Weights:
+                default: logger.error("Unknown animaiton channel path");
+            }
+            switch (gSamp.interpolation) {
+                case fastgltf::AnimationInterpolation::Linear: channel.interpolation = AnimationChannel::Interpolation::Linear; break;
+                case fastgltf::AnimationInterpolation::Step: channel.interpolation = AnimationChannel::Interpolation::Step; break;
+                case fastgltf::AnimationInterpolation::CubicSpline: channel.interpolation = AnimationChannel::Interpolation::CubicSpline; break;
+                default: logger.error("Unknown animation interpolation");
+            }
+
+            const auto& inputs = asset.accessors.at(gSamp.inputAccessor);
+            if (inputs.type == fastgltf::AccessorType::Scalar && inputs.componentType == fastgltf::ComponentType::Float) {
+                fastgltf::iterateAccessor<float>(asset, inputs, [&](const float v) {
+                    channel.timestamps.push_back(v);
+                });
+            } else logger.error("Unknown input accessor type or component type");
+
+            const auto& outputs = asset.accessors.at(gSamp.outputAccessor);
+            if (outputs.type == fastgltf::AccessorType::Vec4) {
+                fastgltf::iterateAccessor<glm::vec4>(asset, outputs, [&](const glm::vec4& v) {
+                    channel.values.push_back(v);
+                });
+            } else if (outputs.type == fastgltf::AccessorType::Vec3) {
+                fastgltf::iterateAccessor<glm::vec3>(asset, asset.accessors.at(gSamp.outputAccessor), [&](const glm::vec3& v) {
+                    channel.values.push_back(glm::vec4(v, 0));
+                });
+            } else logger.error("Unknown output accessor type");
+
+            maxDuration = std::max(maxDuration, *std::max_element(channel.timestamps.begin(), channel.timestamps.end()));
+            animation->channels.push_back(std::move(channel));
+        }
+        animation->duration = maxDuration;
+
+        animations.push_back(std::move(animation));
+    }
+
+    // Mark animed nodes and their children.
+    for (auto& animation : animations) {
+        for (auto& channel : animation->channels) {
+            markNodeAndChildrenAnimated(channel.targetNode);
+        }
+    }
+}
+
 void loadTextureFromMemory(Texture& texture, const fastgltf::sources::Array& array) {
     (void)stbi__mul2shorts_valid;
     (void)stbi__addints_valid;
@@ -257,13 +329,136 @@ void Node::updateLocalTransform() {
 
     localTransform = T * R * S;
 }
+void Node::updateWorldTransform(const glm::mat4& parentTransform) {
+    worldTransform = parentTransform * localTransform;
 
-void Node::updateTransform(const glm::mat4& parentTransform) {
+    for (auto child : children) {
+        child->updateWorldTransform(worldTransform);
+    }
+}
+
+void AnimatedNode::updateLocalTransform() {
+    glm::mat4 T = glm::translate(glm::mat4(1.0f), translation);
+    glm::mat4 R = glm::mat4_cast(rotation);
+    glm::mat4 S = glm::scale(glm::mat4(1.0f), scale);
+
+    localTransform = T * R * S;
+}
+void AnimatedNode::updateWorldTransform(const glm::mat4 &parentTransform) {
     worldTransform = parentTransform * localTransform;
 
     transform_.write(worldTransform);
 
-    for (Node* child : children) {
-        child->updateTransform(worldTransform);
+    for (auto child : children) {
+        child->updateWorldTransform(worldTransform);
+    }
+}
+AnimationPlayer::AnimationPlayer(Model &model) : model(model) {
+    model.forEachNode([this](const Node& node) {
+        if (!node.animated) return;
+
+        std::unique_ptr<AnimatedNode> animatedNode = std::make_unique<AnimatedNode>();
+
+        animatedNode->parent = node.parent;
+        animatedNode->translation = node.translation;
+        animatedNode->rotation = node.rotation;
+        animatedNode->scale = node.scale;
+        animatedNode->updateLocalTransform();
+
+        if (!node.parent || !node.parent->animated) {
+            rootNodes.push_back(animatedNode.get());
+        }
+
+        nodeMap[node.id] = std::move(animatedNode);
+    });
+
+    // Construct AnimatedNode hierarchy.
+    model.forEachNode([this](const Node& node) {
+        if (!node.animated) return;
+
+        AnimatedNode* animatedNode = nodeMap[node.id].get();
+
+        for (const auto& child : node.children) {
+            animatedNode->children.push_back(nodeMap[child->id].get());
+        }
+    });
+
+    model.forEachAnimation([this](const AnimationClip& animation) {
+        duration = std::max(duration, animation.duration);
+    });
+
+    // Kickstart everything.
+    update(0);
+}
+
+void AnimationPlayer::update(float dt) {
+    playTime += dt;
+
+    applyAnimations();
+
+    if (playTime > duration) playTime = 0.0f;
+
+    for (auto& node : rootNodes) {
+        glm::mat4 parentTransform{};
+        if (node->parent) {
+            parentTransform = node->parent->transform();
+        }
+        node->updateWorldTransform(parentTransform);
+    }
+}
+
+void AnimationPlayer::applyAnimations() {
+    model.forEachAnimation([this](const AnimationClip& animation) {
+        for (const auto& channel : animation.channels) {
+            if (!channel.targetNode) continue;
+            applyAnimation(channel);
+        }
+    });
+    for (auto& [id, node] : nodeMap) {
+        node->updateLocalTransform();
+    }
+}
+
+void applyAnimationToNode(AnimatedNode* node, std::variant<glm::vec4, glm::quat> result, AnimationChannel::Path path) {
+    switch (path) {
+        case AnimationChannel::Path::Translation: node->translation = std::get<glm::vec4>(result); break;
+        case AnimationChannel::Path::Rotation: node->rotation = std::get<glm::quat>(result); break;
+        case AnimationChannel::Path::Scale: node->scale = std::get<glm::vec4>(result); break;
+        default: logger.error("Animation path type unknown");
+    }
+}
+
+glm::quat toQuatFromVec4(const glm::vec4& v) {
+    return glm::quat(v[3], v[0], v[1], v[2]);
+}
+
+void AnimationPlayer::applyAnimation(const AnimationChannel &channel) {
+    if (channel.timestamps.size() < 2) return;
+
+    float _time = std::clamp(playTime, channel.timestamps.front(), channel.timestamps.back());
+
+    int i = 1;
+    for (; i < channel.timestamps.size() && channel.timestamps[i] <= _time; i++);
+    i = std::clamp(i, 0, static_cast<int>(channel.timestamps.size()) - 1);
+
+    const auto& a = channel.values[i - 1];
+    const auto& b = channel.values[i];
+
+    float t = (_time - channel.timestamps[i - 1]) / (channel.timestamps[i] - channel.timestamps[i - 1]);
+
+    AnimatedNode* node = nodeMap[channel.targetNode->id].get();
+
+    switch (channel.interpolation) {
+        case AnimationChannel::Interpolation::Linear: {
+            if (channel.path == AnimationChannel::Path::Rotation) {
+                applyAnimationToNode(node, glm::slerp(toQuatFromVec4(a), toQuatFromVec4(b), t), channel.path);
+                return;
+            }
+            applyAnimationToNode(node, glm::mix(a, b, t), channel.path);
+            break;
+        }
+        case AnimationChannel::Interpolation::Step:
+        case AnimationChannel::Interpolation::CubicSpline:
+        default: logger.error("Animation interpolation type unknown");
     }
 }

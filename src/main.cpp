@@ -18,13 +18,13 @@ int main() {
     World world{renderer};
 
     // Load models and store them in world.
-    Model& boxModel = world.loadModelFromGLTF("assets/world/models/CesiumMilkTruck/CesiumMilkTruck.gltf");
+    Model& carModel = world.loadModelFromGLTF("assets/world/models/CesiumMilkTruck/CesiumMilkTruck.gltf");
 
     // Create scene and add entity.
     Scene& mainScene = world.createScene("mainScene");
-    auto& box = mainScene.createEntity<ModelEntity>("box", boxModel);
+    auto& car = mainScene.createEntity<ModelEntity>("car", carModel);
 
-    box.translation.z = -10;
+    car.translation.z = -10;
 
     // Set active scene.
     world.setActiveScene(mainScene.id());
@@ -37,29 +37,31 @@ int main() {
     auto lastFrameTime = std::chrono::steady_clock::now();
     while (!platform.windowClosed) {
         auto currFrameTime = std::chrono::steady_clock::now();
-        double dt = std::chrono::duration<double>(currFrameTime - lastFrameTime).count();
+        float dt = std::chrono::duration<float>(currFrameTime - lastFrameTime).count();
 
         // Handle input.
         platform.pullEvent();
-        if (platform.isKeyDown(GLFW_KEY_ESCAPE)) platform.windowClosed = true;
+        if (platform.isKeyDown(GLFW_KEY_ESCAPE)) platform.windowClosed = true; // Exit.
         if (xKey(platform.isKeyDown(GLFW_KEY_X))) {
+            // Toggles wireframe mode.
             SceneSettings settings = mainScene.settings();
             settings.wireframe ^= true;
             mainScene.setSettings(settings);
         }
+        // Handle camera.
         mainScene.cameraHandler.updateFromPlatformInput(platform, dt);
 
-        // Rotate box.
-        glm::quat r = glm::angleAxis(glm::radians(90.0f) * (float)dt, glm::vec3(1.0f, 1.0f, 1.0f));
-        // box.rotation = glm::normalize(box.rotation * r);
+        // Rotate entity.
+        // glm::quat r = glm::angleAxis(glm::radians(90.0f) * (float)dt, glm::vec3(1.0f, 1.0f, 1.0f));
+        // car.rotation = glm::normalize(car.rotation * r);
 
         // Tick.
         world.tick(dt);
 
         // Sleep if finished early.
-        std::chrono::duration<double> frameTime = std::chrono::steady_clock::now() - currFrameTime;
+        std::chrono::duration<float> frameTime = std::chrono::steady_clock::now() - currFrameTime;
         if (frameTime.count() < targetFrameTime) {
-            std::this_thread::sleep_for(std::chrono::duration<double>(targetFrameTime - frameTime.count()));
+            std::this_thread::sleep_for(std::chrono::duration<float>(targetFrameTime - frameTime.count()));
         }
         lastFrameTime = currFrameTime;
     }

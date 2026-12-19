@@ -24,7 +24,7 @@ public:
         return camera;
     }
 
-    void updateFromPlatformInput(Platform& platform, double deltaTime) {
+    void updateFromPlatformInput(Platform& platform, float deltaTime) {
         Camera _camera = get();
         if (platform.isWindowFocused() && platform.isPointerLocked()) {
             glm::vec3 rotation = _camera.rotation;

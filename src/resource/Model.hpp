@@ -55,31 +55,50 @@ struct Mesh {
     std::vector<Vertex> vertices;
 };
 
+enum class NodeId : int {};
 class Node {
 public:
+    NodeId id{nextId<NodeId>()};
     std::string name;
     Node* parent;
     std::vector<Node*> children;
 
     Mesh* mesh{};
 
-    bool visible;
+    bool visible{};
+    bool animated{};
 
     glm::vec3 translation{0.0f};
     glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
     glm::vec3 scale{1.0f};
 
+    void updateLocalTransform();
+    void updateWorldTransform(const glm::mat4& parentTransform);
+
+    const glm::mat4 transform() noexcept {
+        return worldTransform;
+    }
+private:
     glm::mat4 localTransform{1.0f};
     glm::mat4 worldTransform{1.0f};
 
-    void updateLocalTransform();
-    void updateTransform(const glm::mat4& parentTransform);
+};
 
-    const glm::mat4 transform() noexcept {
-        return transform_.read();
-    }
-private:
-    AtomicBufferedType<glm::mat4> transform_;
+struct AnimationChannel {
+    enum class Path { Translation, Rotation, Scale };
+    enum class Interpolation { Linear, Step, CubicSpline };
+
+    Node* targetNode{};
+    Path path;
+    Interpolation interpolation;
+    std::vector<float> timestamps;
+    std::vector<glm::vec4> values;
+};
+
+struct AnimationClip {
+    std::string name;
+    float duration{};
+    std::vector<AnimationChannel> channels;
 };
 
 enum class ModelId : int {};
@@ -114,7 +133,18 @@ public:
             fn(*texture);
         }
     }
-    const std::vector<Node*>& rootNodes() { return rootNodes_; }
+    template<typename Func>
+    void forEachAnimation(Func&& fn) {
+        for (auto& animation : animations) {
+            fn(*animation);
+        }
+    }
+    template<typename Func>
+    void forEachRootNode(Func&& fn) {
+        for (auto& rootNode : rootNodes) {
+            fn(*rootNode);
+        }
+    }
     const ModelId id() const noexcept { return id_; }
     const std::string& name() const noexcept { return name_; }
 private:
@@ -125,23 +155,65 @@ private:
     std::vector<std::unique_ptr<Mesh>> meshes;
     std::vector<std::unique_ptr<Material>> materials;
     std::vector<std::unique_ptr<Texture>> textures;
+    std::vector<std::unique_ptr<AnimationClip>> animations;
 
     Logger logger{"Model(" + std::to_string(static_cast<int>(id_)) + ")"};
-    std::vector<Node*> rootNodes_;
+    std::vector<Node*> rootNodes;
 
     void loadDefaults();
     void loadMeshes(fastgltf::Asset& asset);
     void loadNodes(fastgltf::Asset& asset);
+    void loadAnimations(fastgltf::Asset& asset);
     Material* loadMaterial(const fastgltf::Asset& asset, int materialIndex);
     Texture* loadTexture(const fastgltf::Asset& asset, int textureIndex);
 };
 
+struct AnimatedNode {
+    Node* parent{};
+    std::vector<AnimatedNode*> children;
+
+    glm::vec3 translation{0.0f};
+    glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
+    glm::vec3 scale{1.0f};
+
+    glm::mat4 localTransform{1.0f};
+    glm::mat4 worldTransform{1.0f};
+
+    void updateLocalTransform();
+    void updateWorldTransform(const glm::mat4& parentTransform);
+
+    const glm::mat4 transform() noexcept {
+        return transform_.read();
+    }
+private:
+    AtomicBufferedType<glm::mat4> transform_;
+};
+
+class AnimationPlayer {
+public:
+    AnimationPlayer(Model& model);
+
+    void update(float dt);
+    const glm::mat4 getNodeTransform(NodeId id) { return nodeMap.at(id)->transform(); };
+private:
+    Model& model;
+    std::unordered_map<NodeId, std::unique_ptr<AnimatedNode>> nodeMap;
+    std::vector<AnimatedNode*> rootNodes;
+
+    float playTime{};
+    float duration{};
+
+    void applyAnimations();
+    void applyAnimation(const AnimationChannel& channel);
+};
+
 class ModelEntity : public Entity {
 public:
-    ModelEntity(const std::string& title, Model& model) : Entity(title), model(model) {};
+    ModelEntity(const std::string& title, Model& model) : Entity(title), model(model), animationPlayer(model) {};
 
-    std::atomic<bool> visible{true};
     Model& model;
+    AnimationPlayer animationPlayer;
+    std::atomic<bool> visible{true};
 
     glm::vec3 translation{0.0f};
     glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
@@ -150,10 +222,11 @@ public:
     const glm::mat4 transform() noexcept {
         return transform_.read();
     }
-
     void update(float dt, Scene& scene, World& world) override {
         updateTransform();
+        animationPlayer.update(dt);
     }
+    const glm::mat4 getAnimatedNodeTransform(NodeId id) noexcept { return animationPlayer.getNodeTransform(id); }
 private:
     AtomicBufferedType<glm::mat4> transform_;
     void updateTransform() {
