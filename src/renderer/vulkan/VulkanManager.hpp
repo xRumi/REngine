@@ -38,7 +38,7 @@ public:
     std::atomic<bool> ready{};
 
     void run();
-    void setTargetFrameTime(double frameTime);
+    void setTargetFrameTime(float frameTime);
     void setActiveScene(Scene& scene);
 
 private:
@@ -51,7 +51,7 @@ private:
     Swapchain swapchain{context};
     PipelineManager pipelineManager{context, shaderManager};
 
-    std::atomic<double> targetFrameTime{};
+    std::atomic<float> targetFrameTime{};
 
     VkBuffer vertexBuffer, indexBuffer;
     VkDeviceMemory vertexBufferMemory, indexBufferMemory;
@@ -71,12 +71,12 @@ private:
     // Internal functions
     void prepare();
     void mainLoop();
-    void drawFrame(double deltaTime);
+    void drawFrame(float dt);
     void destroy();
 
-    void recordCommandBuffer(const VkCommandBuffer commandBuffer, uint32_t imageIndex, double deltaTime);
-    void updateFrameUBO(double deltaTime, GraphicsPipeline& pipeline);
-    void drawScene(const VkCommandBuffer commandBuffer, Scene& scene, double deltaTime);
+    void recordCommandBuffer(const VkCommandBuffer commandBuffer, uint32_t imageIndex, float dt);
+    void updateFrameUBO(float dt, GraphicsPipeline& pipeline);
+    void drawScene(const VkCommandBuffer commandBuffer, Scene& scene, float dt);
 
     void createInstanceAndSurface();
     void pickPhysicalDevice();

@@ -24,7 +24,7 @@ public:
         return camera;
     }
 
-    void updateFromPlatformInput(Platform& platform, float deltaTime) {
+    void updateFromPlatformInput(Platform& platform, float dt) {
         Camera _camera = get();
         if (platform.isWindowFocused() && platform.isPointerLocked()) {
             glm::vec3 rotation = _camera.rotation;
@@ -52,7 +52,7 @@ public:
         glm::vec3 right = glm::normalize(glm::cross(front, worldUp));
         glm::vec3 up = glm::normalize(glm::cross(right, front));
 
-        float moveSpeed = 10 * deltaTime;
+        float moveSpeed = 10 * dt;
 
         if (platform.isKeyDown('W')) position += front * moveSpeed;
         if (platform.isKeyDown('S')) position -= front * moveSpeed;

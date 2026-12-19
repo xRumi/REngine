@@ -12,7 +12,7 @@ void VulkanManager::run() {
     destroy();
 }
 
-void VulkanManager::setTargetFrameTime(double frameTime) {
+void VulkanManager::setTargetFrameTime(float frameTime) {
     targetFrameTime = frameTime;
 }
 void VulkanManager::setActiveScene(Scene& scene) { activeScene = &scene; }
@@ -70,13 +70,13 @@ void VulkanManager::mainLoop() {
 
     while (!platform.windowClosed) {
         auto currentFrameTime = std::chrono::steady_clock::now();
-        std::chrono::duration<double> deltaTime = currentFrameTime - lastFrameTime;
+        std::chrono::duration<float> dt = currentFrameTime - lastFrameTime;
 
-        drawFrame(deltaTime.count());
+        drawFrame(dt.count());
 
-        std::chrono::duration<double> frameTime = std::chrono::steady_clock::now() - currentFrameTime;
+        std::chrono::duration<float> frameTime = std::chrono::steady_clock::now() - currentFrameTime;
         if (frameTime.count() < targetFrameTime) {
-            std::this_thread::sleep_for(std::chrono::duration<double>(targetFrameTime - frameTime.count()));
+            std::this_thread::sleep_for(std::chrono::duration<float>(targetFrameTime - frameTime.count()));
         }
 
         lastFrameTime = currentFrameTime;
@@ -85,8 +85,8 @@ void VulkanManager::mainLoop() {
     logger.info("Window closed");
 }
 
-void VulkanManager::updateFrameUBO(double deltaTime, GraphicsPipeline& pipeline) {
-    double elapsedTime = std::chrono::duration<double>(std::chrono::steady_clock::now() - context.startTime).count();
+void VulkanManager::updateFrameUBO(float dt, GraphicsPipeline& pipeline) {
+    float elapsedTime = std::chrono::duration<float>(std::chrono::steady_clock::now() - context.startTime).count();
     (void)elapsedTime;
 
     Camera camera = activeScene.load()->camera();
@@ -135,7 +135,7 @@ void VulkanManager::uploadMaterial(Material &material) {
     materialGpuAssetMap[material.id] = mga;
 }
 
-void VulkanManager::drawScene(const VkCommandBuffer commandBuffer, Scene& scene, double deltaTime) {
+void VulkanManager::drawScene(const VkCommandBuffer commandBuffer, Scene& scene, float dt) {
     GraphicsPipeline* currPipeline = nullptr;
     MeshGPUAsset* currMGA = nullptr;
 
@@ -162,7 +162,7 @@ void VulkanManager::drawScene(const VkCommandBuffer commandBuffer, Scene& scene,
                 if (!pipelineManager.hasGraphicsPipeline(pipelineType)) return;
                 GraphicsPipeline& graphicsPipeline = pipelineManager.getGraphicsPipeline(pipelineType);
 
-                updateFrameUBO(deltaTime, graphicsPipeline);
+                updateFrameUBO(dt, graphicsPipeline);
 
                 graphicsPipeline.bind(commandBuffer, &currPipeline);
                 MeshGPUAsset& mga = meshGpuAssetMap.at(node.mesh->id);
@@ -191,7 +191,7 @@ void VulkanManager::drawScene(const VkCommandBuffer commandBuffer, Scene& scene,
     });
 }
 
-void VulkanManager::recordCommandBuffer(const VkCommandBuffer commandBuffer, uint32_t imageIndex, double deltaTime) {
+void VulkanManager::recordCommandBuffer(const VkCommandBuffer commandBuffer, uint32_t imageIndex, float dt) {
     VkCommandBufferBeginInfo beginInfo = {};
     beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
 
@@ -231,7 +231,7 @@ void VulkanManager::recordCommandBuffer(const VkCommandBuffer commandBuffer, uin
     // draw something
 
     Scene* scenePtr = activeScene;
-    if (scenePtr) drawScene(commandBuffer, *scenePtr, deltaTime);
+    if (scenePtr) drawScene(commandBuffer, *scenePtr, dt);
 
     // draw end
 
@@ -242,7 +242,7 @@ void VulkanManager::recordCommandBuffer(const VkCommandBuffer commandBuffer, uin
     }
 }
 
-void VulkanManager::drawFrame(double deltaTime) {
+void VulkanManager::drawFrame(float dt) {
     vkWaitForFences(context.device, 1, &context.inFlightFences[context.currentFrame], VK_TRUE, UINT32_MAX);
 
     uint32_t imageIndex;
@@ -257,7 +257,7 @@ void VulkanManager::drawFrame(double deltaTime) {
 
     vkResetFences(context.device, 1, &context.inFlightFences[context.currentFrame]);
     vkResetCommandBuffer(context.commandBuffers[context.currentFrame], 0);
-    recordCommandBuffer(context.commandBuffers[context.currentFrame], imageIndex, deltaTime);
+    recordCommandBuffer(context.commandBuffers[context.currentFrame], imageIndex, dt);
 
     VkPipelineStageFlags waitStage[] = {VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT};
     VkSubmitInfo submitInfo = {};
