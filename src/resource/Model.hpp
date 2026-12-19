@@ -169,7 +169,8 @@ private:
 };
 
 struct AnimatedNode {
-    Node* parent{};
+    const Node* nodePtr{};
+
     std::vector<AnimatedNode*> children;
 
     glm::vec3 translation{0.0f};

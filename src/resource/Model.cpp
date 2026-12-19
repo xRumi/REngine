@@ -9,6 +9,14 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 
+void markNodeAndChildrenAnimated(Node* node) {
+    if (!node) return;
+    node->animated = true;
+    for (auto& child : node->children) {
+        markNodeAndChildrenAnimated(child);
+    }
+}
+
 void Model::loadFromGLTF(fastgltf::Parser &parser, const std::filesystem::path &path) {
     auto data = fastgltf::GltfDataBuffer::FromPath(path);
 
@@ -35,6 +43,13 @@ void Model::loadFromGLTF(fastgltf::Parser &parser, const std::filesystem::path &
             Node* children = nodes[gltfNode.children[j]].get();
             children->parent = node;
             node->children.push_back(children);
+        }
+    }
+
+    // Mark Nodes and their children animated.
+    for (auto& animation : animations) {
+        for (auto& channel : animation->channels) {
+            markNodeAndChildrenAnimated(channel.targetNode);
         }
     }
 
@@ -174,14 +189,6 @@ void Model::loadNodes(fastgltf::Asset &asset) {
     }
 }
 
-void markNodeAndChildrenAnimated(Node* node) {
-    if (!node) return;
-    node->animated = true;
-    for (auto& child : node->children) {
-        markNodeAndChildrenAnimated(child);
-    }
-}
-
 void Model::loadAnimations(fastgltf::Asset &asset) {
     for (auto& gAni : asset.animations) {
         std::unique_ptr<AnimationClip> animation = std::make_unique<AnimationClip>();
@@ -235,13 +242,6 @@ void Model::loadAnimations(fastgltf::Asset &asset) {
         animation->duration = maxDuration;
 
         animations.push_back(std::move(animation));
-    }
-
-    // Mark animed nodes and their children.
-    for (auto& animation : animations) {
-        for (auto& channel : animation->channels) {
-            markNodeAndChildrenAnimated(channel.targetNode);
-        }
     }
 }
 
@@ -344,6 +344,7 @@ void AnimatedNode::updateLocalTransform() {
 
     localTransform = T * R * S;
 }
+
 void AnimatedNode::updateWorldTransform(const glm::mat4 &parentTransform) {
     worldTransform = parentTransform * localTransform;
 
@@ -359,7 +360,7 @@ AnimationPlayer::AnimationPlayer(Model &model) : model(model) {
 
         std::unique_ptr<AnimatedNode> animatedNode = std::make_unique<AnimatedNode>();
 
-        animatedNode->parent = node.parent;
+        animatedNode->nodePtr = &node;
         animatedNode->translation = node.translation;
         animatedNode->rotation = node.rotation;
         animatedNode->scale = node.scale;
@@ -376,10 +377,11 @@ AnimationPlayer::AnimationPlayer(Model &model) : model(model) {
     model.forEachNode([this](const Node& node) {
         if (!node.animated) return;
 
-        AnimatedNode* animatedNode = nodeMap[node.id].get();
+        AnimatedNode* animatedNode = nodeMap.at(node.id).get();
 
         for (const auto& child : node.children) {
-            animatedNode->children.push_back(nodeMap[child->id].get());
+            if (!child->animated) continue;
+            animatedNode->children.push_back(nodeMap.at(child->id).get());
         }
     });
 
@@ -399,9 +401,9 @@ void AnimationPlayer::update(float dt) {
     if (playTime > duration) playTime = 0.0f;
 
     for (auto& node : rootNodes) {
-        glm::mat4 parentTransform{};
-        if (node->parent) {
-            parentTransform = node->parent->transform();
+        glm::mat4 parentTransform{1.0f};
+        if (node->nodePtr->parent) {
+            parentTransform = node->nodePtr->parent->transform();
         }
         node->updateWorldTransform(parentTransform);
     }
@@ -432,7 +434,7 @@ glm::quat toQuatFromVec4(const glm::vec4& v) {
     return glm::quat(v[3], v[0], v[1], v[2]);
 }
 
-void AnimationPlayer::applyAnimation(const AnimationChannel &channel) {
+void AnimationPlayer::applyAnimation(const AnimationChannel& channel) {
     if (channel.timestamps.size() < 2) return;
 
     float _time = std::clamp(playTime, channel.timestamps.front(), channel.timestamps.back());
@@ -448,11 +450,16 @@ void AnimationPlayer::applyAnimation(const AnimationChannel &channel) {
 
     AnimatedNode* node = nodeMap[channel.targetNode->id].get();
 
+    // if (channel.path == AnimationChannel::Path::Translation) {
+    //     logger.debug("%.2f", t);
+    //     logger.debugVec3(node->translation);
+    // }
+
     switch (channel.interpolation) {
         case AnimationChannel::Interpolation::Linear: {
             if (channel.path == AnimationChannel::Path::Rotation) {
                 applyAnimationToNode(node, glm::slerp(toQuatFromVec4(a), toQuatFromVec4(b), t), channel.path);
-                return;
+                break;
             }
             applyAnimationToNode(node, glm::mix(a, b, t), channel.path);
             break;

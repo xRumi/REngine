@@ -18,13 +18,13 @@ int main() {
     World world{renderer};
 
     // Load models and store them in world.
-    Model& carModel = world.loadModelFromGLTF("assets/world/models/CesiumMilkTruck/CesiumMilkTruck.gltf");
+    Model& testModel = world.loadModelFromGLTF("assets/world/models/BoxAnimated/BoxAnimated.gltf");
 
     // Create scene and add entity.
     Scene& mainScene = world.createScene("mainScene");
-    auto& car = mainScene.createEntity<ModelEntity>("car", carModel);
+    auto& testEntity = mainScene.createEntity<ModelEntity>("testModel", testModel);
 
-    car.translation.z = -10;
+    testEntity.translation.z = -10;
 
     // Set active scene.
     world.setActiveScene(mainScene.id());
@@ -53,7 +53,7 @@ int main() {
 
         // Rotate entity.
         // glm::quat r = glm::angleAxis(glm::radians(90.0f) * (float)dt, glm::vec3(1.0f, 1.0f, 1.0f));
-        // car.rotation = glm::normalize(car.rotation * r);
+        // testEntity.rotation = glm::normalize(testEntity.rotation * r);
 
         // Tick.
         world.tick(dt);
