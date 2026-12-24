@@ -16,6 +16,9 @@ FetchContent_Declare(
     glfw
     GIT_REPOSITORY https://github.com/glfw/glfw.git
     GIT_TAG        3.4
+    GIT_SHALLOW    TRUE
+    GIT_PROGRESS   TRUE
+    SYSTEM
 )
 set(GLFW_BUILD_DOCS OFF)
 set(GLFW_BUILD_TESTS OFF)
@@ -27,6 +30,9 @@ FetchContent_Declare(
     glm
     GIT_REPOSITORY https://github.com/g-truc/glm.git
     GIT_TAG        1.0.3
+    GIT_SHALLOW    TRUE
+    GIT_PROGRESS   TRUE
+    SYSTEM
 )
 set(GLM_BUILD_TESTS OFF)
 FetchContent_MakeAvailable(glm)
@@ -36,6 +42,9 @@ FetchContent_Declare(
     stb
     GIT_REPOSITORY https://github.com/nothings/stb.git
     GIT_TAG        master
+    GIT_SHALLOW    TRUE
+    GIT_PROGRESS   TRUE
+    SYSTEM
 )
 FetchContent_MakeAvailable(stb)
 add_library(stb_image INTERFACE)
@@ -46,8 +55,24 @@ FetchContent_Declare(
     fastgltf
     GIT_REPOSITORY https://github.com/spnda/fastgltf.git
     GIT_TAG        v1.0.2
+    GIT_SHALLOW    TRUE
+    GIT_PROGRESS   TRUE
+    SYSTEM
 )
 FetchContent_MakeAvailable(fastgltf)
+
+# Get Tracy
+FetchContent_Declare(
+    tracy
+    GIT_REPOSITORY https://github.com/wolfpld/tracy.git
+    GIT_TAG        v0.15.1
+    GIT_SHALLOW    TRUE
+    GIT_PROGRESS   TRUE
+    SYSTEM
+)
+set(TRACY_ENABLE ON)
+set(TRACY_ON_DEMAND OFF)
+FetchContent_MakeAvailable(tracy)
 
 add_executable(${PROJECT_NAME}
     src/main.cpp
@@ -71,6 +96,7 @@ target_link_libraries(${PROJECT_NAME}
             glm
             stb_image
             fastgltf
+            Tracy::TracyClient
 )
 target_compile_definitions(${PROJECT_NAME} PRIVATE _DEBUG)
 
