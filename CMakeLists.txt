@@ -71,7 +71,10 @@ FetchContent_Declare(
     SYSTEM
 )
 set(TRACY_ENABLE ON)
-set(TRACY_ON_DEMAND OFF)
+set(TRACY_ON_DEMAND ON)
+# Tracy GUI becomes unresponsive around std::this_thread::sleep_for or sleep.
+# No system tracing helps.
+set(TRACY_NO_SYSTEM_TRACING ON)
 FetchContent_MakeAvailable(tracy)
 
 add_executable(${PROJECT_NAME}
@@ -98,7 +101,6 @@ target_link_libraries(${PROJECT_NAME}
             fastgltf
             Tracy::TracyClient
 )
-target_compile_definitions(${PROJECT_NAME} PRIVATE _DEBUG)
 
 # Compile shaders
 add_custom_target(CompileShaders ALL

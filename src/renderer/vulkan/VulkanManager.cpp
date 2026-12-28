@@ -5,6 +5,7 @@
 #include "glm/ext/matrix_transform.hpp"
 #include "resource/Model.hpp"
 #include "resource/types.hpp"
+#include "tracy/Tracy.hpp"
 
 void VulkanManager::run() {
     prepare();
@@ -66,20 +67,29 @@ void VulkanManager::destroy() {
 }
 
 void VulkanManager::mainLoop() {
-    auto lastFrameTime = std::chrono::steady_clock::now();
+    // Tracy
+    tracy::SetThreadName("Renderer Thread");
 
+    auto lastFrameTime = std::chrono::steady_clock::now();
     while (!platform.windowClosed) {
         auto currentFrameTime = std::chrono::steady_clock::now();
         std::chrono::duration<float> dt = currentFrameTime - lastFrameTime;
 
-        drawFrame(dt.count());
+        {
+            ZoneScopedN("RendererLoop")
+            drawFrame(dt.count());
+        }
 
-        std::chrono::duration<float> frameTime = std::chrono::steady_clock::now() - currentFrameTime;
-        if (frameTime.count() < targetFrameTime) {
-            std::this_thread::sleep_for(std::chrono::duration<float>(targetFrameTime - frameTime.count()));
+        {
+            ZoneScopedN("RendererLoop_sleep")
+            std::chrono::duration<float> frameTime = std::chrono::steady_clock::now() - currentFrameTime;
+            if (frameTime.count() < targetFrameTime) {
+                std::this_thread::sleep_for(std::chrono::duration<float>(targetFrameTime - frameTime.count()));
+            }
         }
 
         lastFrameTime = currentFrameTime;
+        FrameMark;
     }
 
     logger.info("Window closed");
@@ -296,7 +306,7 @@ void VulkanManager::drawFrame(float dt) {
 }
 
 const std::vector<const char*> instanceLayers = {
-    #ifdef _DEBUG
+    #ifndef NDEBUG
         "VK_LAYER_KHRONOS_validation",
     #endif
 };

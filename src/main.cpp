@@ -2,6 +2,7 @@
 #include "renderer/renderer.hpp"
 #include "resource/Model.hpp"
 #include "resource/World.hpp"
+#include "tracy/Tracy.hpp"
 
 int main() {
     Platform platform{"REngine", 0, 0, 600, 600};
@@ -32,6 +33,9 @@ int main() {
     // KeyPressHandler for keypress
     KeyPressHandler xKey;
 
+    // Tracy
+    tracy::SetThreadName("Main Thread");
+
     // Main loop.
     float targetFrameTime = 1.0 / 60;
     auto lastFrameTime = std::chrono::steady_clock::now();
@@ -39,31 +43,39 @@ int main() {
         auto currFrameTime = std::chrono::steady_clock::now();
         float dt = std::chrono::duration<float>(currFrameTime - lastFrameTime).count();
 
-        // Handle input.
-        platform.pullEvent();
-        if (platform.isKeyDown(GLFW_KEY_ESCAPE)) platform.windowClosed = true; // Exit.
-        if (xKey(platform.isKeyDown(GLFW_KEY_X))) {
-            // Toggles wireframe mode.
-            SceneSettings settings = mainScene.settings();
-            settings.wireframe ^= true;
-            mainScene.setSettings(settings);
+        {
+            ZoneScopedN("MainLoop");
+            // Handle input.
+            platform.pullEvent();
+            if (platform.isKeyDown(GLFW_KEY_ESCAPE)) platform.windowClosed = true; // Exit.
+            if (xKey(platform.isKeyDown(GLFW_KEY_X))) {
+                // Toggles wireframe mode.
+                SceneSettings settings = mainScene.settings();
+                settings.wireframe ^= true;
+                mainScene.setSettings(settings);
+            }
+            // Handle camera.
+            mainScene.cameraHandler.updateFromPlatformInput(platform, dt);
+
+            // Rotate entity.
+            // glm::quat r = glm::angleAxis(glm::radians(90.0f) * (float)dt, glm::vec3(1.0f, 1.0f, 1.0f));
+            // testEntity.rotation = glm::normalize(testEntity.rotation * r);
+
+            // Tick.
+            world.tick(dt);
         }
-        // Handle camera.
-        mainScene.cameraHandler.updateFromPlatformInput(platform, dt);
 
-        // Rotate entity.
-        // glm::quat r = glm::angleAxis(glm::radians(90.0f) * (float)dt, glm::vec3(1.0f, 1.0f, 1.0f));
-        // testEntity.rotation = glm::normalize(testEntity.rotation * r);
-
-        // Tick.
-        world.tick(dt);
-
-        // Sleep if finished early.
-        std::chrono::duration<float> frameTime = std::chrono::steady_clock::now() - currFrameTime;
-        if (frameTime.count() < targetFrameTime) {
-            std::this_thread::sleep_for(std::chrono::duration<float>(targetFrameTime - frameTime.count()));
+        {
+            ZoneScopedN("MainLoop_sleep")
+            // Sleep if finished early.
+            std::chrono::duration<float> frameTime = std::chrono::steady_clock::now() - currFrameTime;
+            if (frameTime.count() < targetFrameTime) {
+                std::this_thread::sleep_for(std::chrono::duration<float>(targetFrameTime - frameTime.count()));
+            }
         }
+
         lastFrameTime = currFrameTime;
+        FrameMark;
     }
 
     // Wait for renderer thread to finish.

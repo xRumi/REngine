@@ -26,9 +26,18 @@ public:
 
     void updateFromPlatformInput(Platform& platform, float dt) {
         Camera _camera = get();
+
         if (platform.isWindowFocused() && platform.isPointerLocked()) {
             glm::vec3 rotation = _camera.rotation;
             glm::vec2 pointerRelative = platform.getPointerRelativePos();
+
+            // Relative position of pointer gets very large when the pointer
+            // is locked to window in Windows OS.
+            static bool resistOnce{false};
+            if (!resistOnce && pointerRelative != glm::vec2{}) {
+                resistOnce = true;
+                return;
+            }
 
             float mouseSensitivity = 1.f;
 
@@ -36,7 +45,6 @@ public:
             rotation.y += -pointerRelative.y / platform.height * mouseSensitivity;
             rotation.x = fmodf(rotation.x, glm::radians(360.f));
             rotation.y = glm::clamp(rotation.y, -1.5f, 1.5f);
-
 
             _camera.front.x = -glm::sin(rotation.x) * glm::cos(rotation.y);
             _camera.front.y = glm::sin(rotation.y);
